@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高考语文默写抽检系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8B0000',
+                        secondary: '#D2B48C',
+                        accent: '#A52A2A',
+                        light: '#F5F5DC',
+                        dark: '#3C2A21',
+                        neutral: {
+                            100: '#F9F6F0',
+                            200: '#E8E2D6',
+                            300: '#D1C7B3',
+                            700: '#5C4B3A',
+                            800: '#423528',
+                            900: '#2D231A'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['Noto Serif SC', 'serif'],
+                        sans: ['Inter', 'sans-serif']
+                    },
+                    boxShadow: {
+                        'elegant': '0 10px 30px -5px rgba(66, 53, 40, 0.1), 0 8px 20px -6px rgba(66, 53, 40, 0.1)',
+                        'button': '0 4px 14px 0 rgba(139, 0, 0, 0.39)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .btn-gradient {
+                @apply bg-gradient-to-br from-primary to-accent text-white font-bold py-2 md:py-3 px-4 md:px-6 rounded-lg shadow-button transform transition-all duration-300 hover:shadow-lg hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50 active:scale-95;
+            }
+            .btn-gradient-secondary {
+                @apply bg-gradient-to-br from-neutral-200 to-neutral-300 text-dark font-bold py-2 md:py-3 px-4 md:px-6 rounded-lg shadow-lg transform transition-all duration-300 hover:shadow-xl hover:scale-105 focus:outline-none focus:ring-2 focus:ring-secondary/50 active:scale-95;
+            }
+            .dialog-shadow {
+                @apply shadow-elegant;
+            }
+            .page-transition {
+                @apply transition-none;
+            }
+            .answer-appear {
+                @apply transition-all duration-500 ease-out transform opacity-0 scale-95;
+            }
+            .answer-appear.active {
+                @apply opacity-100 scale-100;
+            }
+            .text-balance {
+                text-wrap: balance;
+            }
+            .writing-mode-vertical {
+                writing-mode: vertical-rl;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .text-flow {
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+                hyphens: auto;
+            }
+            .content-auto {
+                content-visibility: auto;
+            }
+            .btn-icon {
+                @apply text-xl md:text-2xl mb-1 md:mb-2;
+            }
+            .btn-text {
+                @apply text-sm md:text-base;
+            }
+            .answer-input {
+                @apply border-b-2 border-primary bg-transparent text-center text-primary font-bold focus:outline-none focus:border-accent transition-colors duration-300 mx-1;
+                min-width: 80px;
+                max-width: 150px;
+                padding: 2px 4px;
+            }
+            .answer-input.correct {
+                @apply border-green-500 text-green-600 bg-green-50;
+            }
+            .answer-input.wrong {
+                @apply border-red-500 text-red-600 bg-red-50;
+            }
+        }
+    </style>
+</head>
+<body class="bg-neutral-100 min-h-screen flex flex-col">
+    <!-- 顶部标题 -->
+    <header class="bg-gradient-to-r from-primary to-accent text-white py-4 md:py-6 px-4 shadow-lg relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10">
+            <div class="absolute -top-10 -left-10 w-40 h-40 rounded-full bg-secondary"></div>
+            <div class="absolute top-20 right-10 w-20 h-20 rounded-full bg-secondary"></div>
+            <div class="absolute bottom-10 -right-10 w-32 h-32 rounded-full bg-secondary"></div>
+        </div>
+        <div class="container mx-auto text-center relative z-10">
+            <h1 class="text-[clamp(1.5rem,4vw,2.5rem)] font-serif font-bold tracking-wide flex flex-col md:flex-row justify-center items-center">
+                <span class="inline-block transform transition-transform duration-500 hover:scale-110">高考语文默写抽检系统</span>
+                <span class="text-secondary text-[clamp(0.9rem,2vw,1.2rem)] ml-0 md:ml-2 mt-1 md:mt-0">
+                    (4.0版)
+                </span>
+            </h1>
+        </div>
+    </header>
+
+    <!-- 主要内容区 -->
+    <main class="flex-grow container mx-auto px-3 md:px-4 py-6 md:py-8 flex flex-col items-center justify-center">
+        <!-- 主界面 -->
+        <div id="mainPage" class="page-transition w-full max-w-4xl">
+            <!-- 对话框 -->
+            <div class="bg-white rounded-2xl p-4 md:p-6 dialog-shadow mb-6 md:mb-8 border-l-8 border-primary transform transition-all duration-500 hover:shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full -ml-12 -mb-12"></div>
+                
+                <div class="relative z-10">
+                    <!-- 题目区域 -->
+                    <div class="mb-4 md:mb-6">
+                        <div class="flex items-center mb-3 md:mb-4">
+                            <div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-primary text-white flex items-center justify-center mr-2 flex-shrink-0">
+                                <i class="fa-solid fa-book-open"></i>
+                            </div>
+                            <h2 class="text-dark font-serif text-lg md:text-xl md:text-2xl font-bold">默写题目</h2>
+                        </div>
+                        <div class="bg-neutral-100 rounded-lg p-4 md:p-5 border border-neutral-200">
+                            <p id="questionText" class="text-dark font-serif text-base md:text-lg md:text-xl leading-relaxed text-flow">
+                                欢迎使用高考语文默写抽检系统，请点击下方按钮开始答题。
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- 随机抽测答题按钮（在白框内部，一左一右） -->
+                    <div id="randomQuizButtons" class="flex justify-between gap-3 md:gap-4 hidden mb-4">
+                        <button id="randomSubmitBtn" class="btn-gradient-secondary py-2 px-4 text-sm">
+                            <i class="fa-solid fa-check mr-2"></i>提交答案
+                        </button>
+                        <button id="randomNextBtn" class="btn-gradient-secondary py-2 px-4 text-sm">
+                            下一题<i class="fa-solid fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- 提交答案按钮（通用，在某些模式下使用） -->
+                    <div id="submitAnswerContainer" class="mb-4 hidden">
+                        <button id="submitAnswerBtn" class="btn-gradient-secondary w-full py-3 md:py-4">
+                            <i class="fa-solid fa-check mr-2"></i>提交答案
+                        </button>
+                    </div>
+                    
+                    <!-- 答题结果区域 -->
+                    <div id="resultContainer" class="mb-4 hidden">
+                        <div class="flex items-center mb-3 md:mb-4">
+                            <div id="resultIcon" class="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center mr-2 flex-shrink-0">
+                                <i class="fa-solid"></i>
+                            </div>
+                            <h2 id="resultTitle" class="font-serif text-base md:text-lg font-bold"></h2>
+                        </div>
+                        <div id="resultBox" class="rounded-lg p-5 md:p-6 border">
+                            <p id="resultText" class="font-serif font-bold text-sm md:text-base leading-relaxed"></p>
+                        </div>
+                    </div>
+                    
+                    <!-- 答案区域 -->
+                    <div id="answerContainer" class="mb-4 hidden">
+                        <div class="flex items-center mb-3 md:mb-4">
+                            <div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-primary text-white flex items-center justify-center mr-2 flex-shrink-0">
+                                <i class="fa-solid fa-lightbulb"></i>
+                            </div>
+                            <h2 class="text-dark font-serif text-base md:text-lg font-bold">正确答案</h2>
+                        </div>
+                        <div class="bg-primary/5 rounded-lg p-5 md:p-6 border border-primary/20">
+                            <p id="answerText" class="text-primary font-serif font-bold text-[18px] md:text-lg leading-relaxed answer-appear"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主界面按钮组 -->
+            <div id="mainButtons">
+                <div class="grid grid-cols-2 gap-3 md:gap-4 w-full mb-3">
+                    <button id="listModeBtn" class="btn-gradient flex flex-col items-center justify-center py-3">
+                        <i class="fa-solid fa-layer-group btn-icon"></i>
+                        <span class="btn-text">列表学习</span>
+                    </button>
+                    <button id="randomBtn" class="btn-gradient flex flex-col items-center justify-center py-3">
+                        <i class="fa-solid fa-random btn-icon"></i>
+                        <span class="btn-text">随机抽测</span>
+                    </button>
+                </div>
+                <div class="flex justify-center w-full">
+                    <button id="viewWrongBtn" class="btn-gradient-secondary flex flex-col items-center justify-center py-3 px-8 md:px-12 w-full max-w-xs">
+                        <i class="fa-solid fa-book-open btn-icon"></i>
+                        <span class="btn-text">查看错题本</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 题目导航按钮 -->
+            <div id="navButtons" class="flex justify-between items-center mb-6 hidden">
+                <button id="prevBtn" class="btn-gradient-secondary py-2 px-4 md:px-6">
+                    <i class="fa-solid fa-arrow-left mr-2"></i>上一题
+                </button>
+                <button id="nextBtn" class="btn-gradient-secondary py-2 px-4 md:px-6">
+                    下一题<i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+            
+            <!-- 返回主页按钮（随机抽测用） -->
+            <div class="mt-4 md:mt-5 flex justify-center">
+                <button id="backToMainBtn" class="btn-gradient hidden py-2 md:py-3 px-6 md:px-8 w-auto min-w-[140px] md:min-w-[160px]">
+                    <i class="fa-solid fa-arrow-left mr-2"></i>返回主页
+                </button>
+            </div>
+        </div>
+
+        <!-- 列表选择界面 -->
+        <div id="listSelectPage" class="page-transition w-full max-w-4xl hidden">
+            <div class="bg-white rounded-2xl p-5 md:p-8 dialog-shadow mb-6 md:mb-8 border-l-8 border-primary relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full -ml-12 -mb-12"></div>
+                
+                <div class="relative z-10">
+                    <div class="flex items-center mb-5 md:mb-6">
+                        <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-primary text-white flex items-center justify-center mr-3 flex-shrink-0">
+                            <i class="fa-solid fa-layer-group text-lg md:text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-primary font-serif text-xl md:text-2xl md:text-3xl font-bold">列表学习</h2>
+                            <p class="text-neutral-500 text-sm md:text-base mt-1">共 73 个列表，每列表 5 道题目</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 列表网格 -->
+                    <div id="listGrid" class="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-2 md:gap-3 max-h-[60vh] overflow-y-auto pr-2 scrollbar-hide">
+                        <!-- 列表按钮将通过 JS 生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-center">
+                <button id="backFromListBtn" class="btn-gradient py-2 md:py-3 px-6 md:px-8 w-auto min-w-[140px] md:min-w-[160px]">
+                    <i class="fa-solid fa-arrow-left mr-2"></i>返回主页
+                </button>
+            </div>
+        </div>
+
+        <!-- 列表答题界面 -->
+        <div id="listQuizPage" class="page-transition w-full max-w-4xl hidden">
+            <div class="bg-white rounded-2xl p-5 md:p-8 dialog-shadow mb-6 md:mb-8 border-l-8 border-primary relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full -ml-12 -mb-12"></div>
+                
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-5 md:mb-6">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-primary text-white flex items-center justify-center mr-3 flex-shrink-0">
+                                <i class="fa-solid fa-book-open text-lg md:text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 id="listTitle" class="text-primary font-serif text-xl md:text-2xl font-bold">List 1</h2>
+                                <p class="text-neutral-500 text-sm">5道题目</p>
+                            </div>
+                        </div>
+                        <button id="backToListsBtn" class="btn-gradient-secondary py-2 px-4 text-sm">
+                            <i class="fa-solid fa-arrow-left mr-1"></i>返回列表
+                        </button>
+                    </div>
+                    
+                    <!-- 题目列表 -->
+                    <div id="listQuestions" class="space-y-6 max-h-[60vh] overflow-y-auto pr-2 scrollbar-hide">
+                        <!-- 题目将通过 JS 生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 错题集界面 -->
+        <div id="wrongPage" class="page-transition w-full max-w-4xl hidden">
+            <div class="bg-white rounded-2xl p-5 md:p-8 dialog-shadow mb-6 md:mb-8 border-l-8 border-accent relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-accent/5 rounded-full -mr-16 -mt-16"></div>
+                <div class="absolute bottom-0 left-0 w-24 h-24 bg-accent/5 rounded-full -ml-12 -mb-12"></div>
+                
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-5 md:mb-6">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 md:w-12 md:h-12 rounded-full bg-accent text-white flex items-center justify-center mr-3 flex-shrink-0">
+                                <i class="fa-solid fa-book text-lg md:text-xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-accent font-serif text-xl md:text-2xl md:text-3xl font-bold">我的错题集</h2>
+                                <p id="wrongCountText" class="text-red-600 font-bold text-sm md:text-base mt-1"></p>
+                            </div>
+                        </div>
+                        <button id="clearAllWrongBtn" class="btn-gradient-secondary py-2 px-4 text-sm md:text-base">
+                            <i class="fa-solid fa-trash-can mr-2"></i>清空全部
+                        </button>
+                    </div>
+                    
+                    <div id="wrongList" class="space-y-5 md:space-y-6 max-h-[60vh] overflow-y-auto pr-2 scrollbar-hide">
+                        <div class="flex items-center justify-center h-40 text-neutral-500">
+                            <i class="fa-solid fa-face-smile text-4xl mr-4"></i>
+                            <p class="text-lg">暂无错题记录，继续保持！</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-center">
+                <button id="backFromWrongBtn" class="btn-gradient py-2 md:py-3 px-6 md:px-8 w-auto min-w-[140px] md:min-w-[160px]">
+                    <i class="fa-solid fa-arrow-left mr-2"></i>返回主页
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white py-5 px-4 text-center">
+        <div class="container mx-auto">
+            <p class="font-serif text-base md:text-lg mb-2">晋老师讲语文独家出品</p>
+            <p class="text-secondary/80 text-xs md:text-sm">特别说明：个别字词因输入法问题，字形以教材为准</p>
+        </div>
+    </footer>
+
+    <script>
+        // 独立定义题目和答案，通过ID关联
+        const questionBanks = [
+            {
+                id: 1,
+                question: "（2017·山东卷）曹操《短歌行》中“______，______”两句，把贤才比作光照宇内，可望而不可即的明月，表达了对贤才的渴望。"
+            },
+            {
+                id: 2,
+                question: "（2018·天津卷）《短歌行》“______，天下归心”，那是曹操延揽人才、渴望一统的豪情壮志。"
+            },
+            {
+                id: 3,
+                question: "（2022·新课标Ⅱ卷·山东等）曹操《短歌行》中的“______，______”，表达了自己希望接纳更多的人才，模仿了管子的“海不辞水，故能成其大；山不辞土石，故能成其高。”"
+            },
+            {
+                id: 4,
+                question: "（2022·新高考Ⅱ卷·重庆）曹操《短歌行》中“______，______”两句，后世一直传诵不已，苏轼《赤壁赋》中就曾引用过。"
+            },
+            {
+                id: 5,
+                question: "（2017·北京卷）本诗描绘的是巴峡风俗，而陶渊明《归园田居》描绘的则是田园风光，其诗云：“______，______。狗吠深巷中，鸡鸣桑树颠。”"
+            },
+            {
+                id: 6,
+                question: "（2018·北京卷）陶渊明是很多古代诗人的偶像。《归园田居》（其一）写出了很多人的心声：“户庭无尘杂，虚室有余闲。______，______。”"
+            },
+            {
+                id: 7,
+                question: "（2021·新高考Ⅱ卷）陶渊明《归园田居》（其一）中“______，______”两句，采用对仗句式，连用两个比喻，表达诗人对官场的厌倦以及对田园的向往。"
+            },
+            {
+                id: 8,
+                question: "（2022·新高考II卷·辽宁等）陶渊明《归园田居》（其一）中“______，______”两句使用叠字，增添了乡村远景的平静安详之感。"
+            },
+            {
+                id: 9,
+                question: "（2024·新高考Ⅰ卷）乡村民宿“爱陶居”开业了，房屋周围按照陶渊明《归园田居》（其一）中“______，______”的句意，栽种了多种树木，受到游客喜爱。"
+            },
+            {
+                id: 10,
+                question: "（2018·全国卷Ⅱ）李白《梦游天姥吟留别》中表现诗人蔑视权贵的句子是：“______，______？”"
+            },
+    { id: 11, question: "（2016·北京卷）《西村》是一首律诗，中间两联是对仗的。杜甫《登高》中也有两联是对仗的，请写出其中一联。______，______。" },
+    { id: 12, question: "（2022·全国甲卷）杜甫《登高》中“______，______”两句都使用了叠字，从听觉、视觉上突出了对景伤怀的感受。" },
+    { id: 13, question: "（2015·新课标Ⅱ卷）白居易《琵琶行》中“______，______”两句，写的是演奏正式开始之前的准备过程。" },
+    { id: 14, question: "（2016·全国Ⅲ卷）严格地说，浔阳并非绝对没有音乐，只是声音单调繁杂，实在难以入耳。白居易《琵琶行》中“______，______”两句表达了这样的意思。" },
+    { id: 15, question: "（2018·全国Ⅱ卷）白居易的《琵琶行》中“______，______”两句写昔日的琵琶女身价很高，引来了众多纨绔子弟的追捧。" },
+    { id: 16, question: "（2018·北京卷）古人送别，常在渡口码头。比如白居易《琵琶行》：“主人下马客在船，举酒欲饮无管弦。______，______。” " },
+    { id: 17, question: "（2020·全国Ⅰ卷）元代戏剧家马致远的杂剧《青衫泪》根据白居易的诗《琵琶行》改编而成，剧名来自诗中的“______，______”两句。" },
+    { id: 18, question: "（2021·全国乙卷）乐曲演奏过程中的停顿也有情感表达的作用。白居易《琵琶行》中对此进行说明的诗句是：“______，______。”" },
+    { id: 19, question: "（2021·北京卷）古代贬谪之地往往环境艰苦，白居易在《琵琶行》中这样描述谪居浔阳的生活：“______，______。其间旦暮闻何物？杜鹃啼血猿哀鸣。” " },
+    { id: 20, question: "（2022·全国乙卷）白居易《琵琶行》中“______，______”两句，写琵琶女以娴熟的技艺演奏了当时有名的两首乐曲。" },
+    { id: 21, question: "（2022·新高考II卷·重庆）花与鸟既是传统绘画作品中的重要题材，又常常在古代诗歌中对举出现，如“______，______。”" },
+    { id: 22, question: "（2023·全国乙卷）白居易《琵琶行》中“______，______”两句，写琵琶女结束演奏后的动作及神态，同时也引出下文对其身世的叙述。" },
+    { id: 23, question: "（2015·重庆卷）辛弃疾《永遇乐·京口北固亭怀古》写宋文帝刘义隆草率出师北伐，结果落得北望敌军而惊慌失措的三句是“______，______，______。”" },
+    { id: 24, question: "（2016·全国Ⅰ卷）在《永遇乐（千古江山）》中，辛弃疾回顾了元嘉年间的那次北伐，宋文帝刘义隆本希望能够“______”，但是由于行事草率，最终却“______。”" },
+    { id: 25, question: "（2022·全国甲卷）辛弃疾《永遇乐·京口北固亭怀古》中“______，______”两句，表现了当年刘裕率军北伐时的强大气势。" },
+    { id: 26, question: "（2016·全国Ⅰ卷）《荀子·劝学》指出，蚯蚓虽然身体柔弱，却能“______，______”，是用心专一的缘故。" },
+    { id: 27, question: "（2017·全国Ⅲ卷）《荀子·劝学》中强调了积累的重要。以积土成山、积水成渊可以兴风雨、生蛟龙设喻，引出“______，______，______”的观点。" },
+    { id: 28, question: "（2018·全国Ⅲ卷）《荀子·劝学》中举例论证借助外物的重要性时说，终日殚精竭虑思考，却“______”，踮起脚极目远望，也“______。”" },
+    { id: 29, question: "《旧唐书·音乐志》记载竖箜篌“体曲而长，二十有二弦”，而李贺《李凭箜篌引》中“______，______”两句，说明竖箜篌弦数还有另一种可能。" },
+    { id: 30, question: "（2020·天津卷）在“停课不停学”期间的云班会上讨论“学习和思考的关系”，你想强调学习的重要性，可以引用荀子《劝学》中的“______，______。”" },
+    { id: 31, question: "（2022·新高考Ⅰ卷）《荀子·劝学》中“______，______”两句，以劣马的执着为喻，强调为学必须持之以恒。" },
+    { id: 32, question: "（2022·天津卷）子曰：“见贤思齐焉，见不贤而内自省也。”荀子在《劝学》中也用“______，______”强调了自我反思的重要性。" },
+    { id: 33, question: "（2018·全国Ⅰ卷）韩愈的《师说》是写给少年李蟠的。文末所说的“______”，点出李蟠的文章爱好，而“______”，则说明了李蟠的儒学素养。" },
+    { id: 34, question: "（2019·全国Ⅲ卷）《师说》中，对于为子择师自己却耻于学习这种现象，韩愈最后的评价是：“______，______。”" },
+    { id: 35, question: "（2022·北京卷）每个人都难免有自己的知识盲区，遇到不懂的领域，应该虚心听取专业人士的意见，正如《师说》所谓：“______，______。”" },
+    { id: 36, question: "（2014·新课标Ⅱ卷）在《赤壁赋》中，苏轼用“______，______”两句概括了曹操的军队在攻破荆州后顺流东下时的军容之盛。" },
+    { id: 37, question: "（2016·全国Ⅲ卷）在《赤壁赋》的开头，苏轼写自己与朋友泛舟赤壁之下，朗诵《诗经·陈风》中的《月出》篇，即文中所谓“______，______。”" },
+    { id: 38, question: "（2018·全国Ⅱ卷）苏轼《赤壁赋》中描写明月初升的句子是“______，______。”" },
+    { id: 39, question: "（2018·天津卷）《赤壁赋》“______，与山间之明月，耳得之而为声，目遇之而成色”，写出东坡经历人生低谷后的旷达、洒脱。" },
+    { id: 40, question: "（2019·全国Ⅱ卷）苏轼在《赤壁赋》中以“______，______”两句，写出了婉转悠长、延绵不尽的乐声之美。" },
+    { id: 41, question: "（2020·全国Ⅱ卷）苏轼在《赤壁赋》中发议论说，江水不停地流去，“______”；月亮时圆时缺，“______”。" },
+    { id: 42, question: "（2022·新高考II卷·重庆）曹操《短歌行》中“______，______”两句，后世一直传诵不已，苏轼《赤壁赋》中就曾引用过。" },
+    { id: 43, question: "（2023·全国乙卷）宋代张孝祥以“玉鉴琼田三万顷，着我扁舟一叶”描写舟泛水上，境致与苏轼《赤壁赋》中“______，______”两句所写的景致非常相似。    " },
+    { id: 44, question: "（2016·山东卷）李煜《虞美人》词中“______？______”两句，以江水比喻自己的愁绪，抒发亡国之君无尽的痛苦之情。 " },
+    { id: 45, question: "（2018·全国Ⅲ卷）李煜《虞美人（春花秋月何时了）》中，春花秋月之外，“______”也是勾起作者故国之思的景象；而“______”则是作者无尽愁绪的形象描绘。" },
+    { id: 46, question: "（2021·全国乙卷）即便“故国不堪回首”，李煜在《虞美人》（春花秋月何时了）中还是不由自主地想到自己当年在金陵的宫殿，慨叹已物是人非：“______，______。”" },
+    { id: 47, question: "（2024·北京卷）优美的神话传说常成为诗人灵感的来源，如秦观《鹊桥仙》：柔情似水，______，______。”" },
+    { id: 48, question: "（2020·新课标Ⅰ卷）《论语·先进》中写到孔子的四个弟子侍坐时各言其志，子路的志向是，用三年时间治理一个饱经忧患的千乘之国，“______，______”。" },
+    { id: 49, question: "（2023·北京卷）古人对道德修养的追求可以达到高度审美化的境界。《论语》中“莫春者，春服既成，冠者五六人，童子六七人，浴乎沂，______，______”的场景便是生动的例子。" },
+    { id: 50, question: "（2015·重庆卷）杜牧《阿房宫赋》描写渭水、樊川水流平缓的两句是“______，______。”" },
+    { id: 51, question: "（2016·全国Ⅱ卷）杜牧《阿房宫赋》中以“______，______”描写阿房宫宫人的美丽，她们伫立远眺，盼望皇帝临幸。" },
+    { id: 52, question: "（2017·全国Ⅰ卷）杜牧在《阿房宫赋》的结尾处感叹道，如果六国爱护自己的百姓，就足以抵抗秦国，紧接着说：“______，______，______。”" },
+    { id: 53, question: "（2019·全国Ⅱ卷）杜牧《阿房宫赋》中“______，______”两句，写阿房宫占地极广且极为高大，以表现其雄壮之美。" },
+    { id: 54, question: "（2020·全国Ⅲ卷）《阿房宫赋》中以一连串的排比夸张表现阿房宫的奢华，如写架起房梁的椽子“______”，嘈杂的音乐声“______。”" },
+    { id: 55, question: "（2020·新高考Ⅱ卷）苏洵在《六国论》中分析道，秦国战争以外所得土地远远多于战争所得，因此“______，______”，本来就不在于战争。" },
+    { id: 56, question: "（2023·北京卷）苏洵在《六国论》中将六国灭亡的原因归结为“弊在赂秦”，进而阐释说：“然则诸侯之地有限，暴秦之欲无厌，______，______。”" },
+    { id: 57, question: "（2016·山东卷）杜甫《登岳阳楼》颔联“______，______”，描写了洞庭湖浩瀚壮阔的景色，千古传诵。" },
+    { id: 58, question: "（2020·新高考Ⅱ卷）杜甫《登岳阳楼》中“______，______”两句，描画出了洞庭湖水势浩瀚、无边无际的景象。 " },
+    { id: 59, question: "（2023·新高考Ⅰ卷）司马迁在《报任安书》中说，自己编写《史记》“______”，便遭遇了李陵之祸，因痛惜这部书不能完成，所以“______。” " },
+    { id: 60, question: "（2021·新课标Ⅰ卷·山东）《楚辞·招隐士》中有“王孙游兮不归，春草生兮萋萋”的经典句子。从此之后，将“王孙”与青草一起吟咏，成了古典诗词中表现隐逸、离别等情感的一个传统，如“______，______。”" },
+    { id: 61, question: "（2017·北京卷）本诗与辛弃疾《菩萨蛮》同为游记之作，辛词云：“青山遮不住，毕竟东流去。______，______。”" },
+    { id: 62, question: "（2020·山东卷）辛弃疾《菩萨蛮（郁孤台下清江水）》中写道，江中不仅能看到江水，还能看到“______”；而北望故都，又“______”，视线常被遮断。" },
+    { id: 63, question: "（2022·北京卷）近代以来，中华民族饱受列强欺凌，因此绝不会将自己曾经遭受的苦难强加给其他国家与民族，正如《论语》所谓：“______，______。”" },
+    { id: 64, question: "（2024·北京卷）孔子重视从心理角度阐说君子人格。《论语》曰“知者不惑，______，______。”" },
+    { id: 65, question: "（2020·新高考Ⅱ卷）后世多将军队中的同事称为“袍泽”，这个词源自《诗经·秦风·无衣》中“______”和“______”两句。" },
+    { id: 66, question: "（2023·新高考II卷）小刚在他创作的历史小说《正气歌》中写道：文天祥月下独步于江边，眼前壮阔的景象使他不禁吟诵起前人的写景名句“______，______。”" },
+    { id: 67, question: "（2024·新高考II卷）古代诗人在写离情时，经常在诗的上下两句中分别表达离别双方的情思，如唐诗“______，______”就是如此。" },
+    { id: 68, question: "（2014·新课标Ⅰ卷）李白《蜀道难》中“______，______”两句写山势高险，即便是善飞的黄鹤、轻捷的猿猴都很难越过。" },
+    { id: 69, question: "（2016·全国Ⅱ卷）李白《蜀道难》中“______，______”两句，以感叹的方式收束对蜀道凶险的描写，转入后文对人事的关注。" },
+    { id: 70, question: "（2019·全国Ⅰ卷）李白《蜀道难》中“______，______”两句，回顾了“五丁开山”的传说。" },
+    { id: 71, question: "（2024·新高考Ⅱ卷）快过年了，于老师牵挂在成都旅行的女儿，给她发短信息时用了李白《蜀道难》中的诗句“______，______”，希望她不要贪玩，早点儿回家。" },
+    { id: 72, question: "（2024·天津卷）班级足球队以一球未失的战绩赢得学校比赛冠军，同学们借用《蜀道难》中的“______，______”称赞守门员的出色表现。" },
+    { id: 73, question: "（2022·新高考Ⅱ卷）杜甫《蜀相》中“______，______”两句自问自答，点明了诸葛武侯祠所在的位置。" },
+    { id: 74, question: "（2023·北京卷）宋代爱国名将宗泽因朝廷掣肘，没有机会北渡黄河与金兵作战。相传他在临终之际慨叹壮志未酬，仍在吟咏杜甫《蜀相》中的名句“______，______。”" },
+    { id: 75, question: "（2022·北京卷）姜夔在《扬州慢》中描写了兵乱后扬州的沧桑变化：“______，______，自胡马窥江去后，废池乔木，犹厌言兵。”" },
+    { id: 76, question: "（2018·北京卷）“表”是一种应用文体，不容易写出真情实感。李密《陈情表》却写得极为感人：“臣无祖母，______；祖母无臣，______。” " },
+    { id: 77, question: "（2015·北京卷）古代文人常常喜欢“啸咏”，除了本词中的醉翁，陶渊明写曾写道：“______，______。聊乘化以归尽，乐夫天命复奚疑！”（《归去来兮辞》）" },
+    { id: 78, question: "（2015·重庆卷）陶渊明《归去来兮辞》中描写拄着拐杖出去走走，随时随地休息的一句是“______。”" },
+    { id: 79, question: "（2015·山东卷）陶渊明《归去来兮辞》描写归乡途中轻舟快风的两句“______，______”，表达了作者弃官归乡的畅快心情。" },
+    { id: 80, question: "（2021·天津卷）田园是中国古代文人的精神家园。陶渊明在《归去来兮辞》中用“______，______”描写万物在春日复苏、繁荣滋长的美好景象，表达对田园生活的热爱，引发对生命的思考。" },
+    { id: 81, question: "（2024·新高考Ⅱ卷）同学们到郊外春游，阳光下树木葱郁，水流淙淙，小慧不禁想起了陶渊明《归去来兮辞》中的文句：“______，______。”" },
+    { id: 82, question: "（2022·新高考I卷）鲍照的《拟行路难》当中以“______，______”起兴，从日常平凡的生活现象引发自身的感慨。" },
+    { id: 83, question: "（2024·北京卷）春光旖旎，佳客临门，杜甫诗兴盎然：“舍南舍北皆春水，但见群鸥日日来。“______，______。”" },
+    { id: 84, question: "（2021·新高考Ⅱ卷）古代的诗人受到《楚辞·湘夫人》“袅袅兮秋风，洞庭波兮木叶下”的启发，创造出“落木”一词，以指代落叶。该词在古典诗词中经常出现，如“______，______。”" },
+    { id: 85, question: "（2023·新高考II卷）小刚在他创作的历史小说《正气歌》中写道：文天祥月下独步于江边，眼前壮阔的景象使他不禁吟诵起前人的写景名句“______，______。”" },
+    { id: 86, question: "（2023·新高考Ⅱ卷）陆游《临安春雨初霁》中“______，______”两句，看似闲适恬静，实则透露出诗人由于内心的惆怅而彻夜难眠。" },
+    { id: 87, question: "（2023·北京卷）绍兴很多桥的命名都有典故。“题扇桥”相传是王羲之为卖扇老妪题扇的地方，“杏卖桥”则得名于陆游《临安春雨初霁》的诗句“______，______。”   " },
+    { id: 88, question: "（2024·新高考卷Ⅰ）作文课上，房老师使用《屈原列传》中“______，______”两句话，引导学生描写寻常事物以表示宏大意旨，列举浅近事例来传达深远意蕴。" },
+    { id: 89, question: "（2024·北京卷）《史记·屈原贾生列传》认为，《离骚》兼具《国风》和《小雅》的情感特点，其中《国风》是“______”，《小雅》是“______。”" },
+    { id: 90, question: "（2021·新高考Ⅰ卷）贾谊在《过秦论》中交代陈涉身份，说他不过是个“______，______”，且是被迁戍边的兵卒。" },
+    { id: 91, question: "（2021·新高考II卷）欧阳修在《伶官传序》中感慨：当李存勖强盛的时候，“______，______”；而等到他衰败的时候，几十个伶人围困他，就身死国灭，被天下人讥笑。" },
+    { id: 92, question: "（2023·新高考Ⅱ卷）欧阳修《五代史伶官传序》中记载，李存勖将李克用留给他的三支箭收藏在祖庙中，其后用兵作战，“______，______”，装在锦囊中背在身上，奔赴战场。" },
+    { id: 93, question: "（2024·新课标Ⅰ卷）唐代诗人写时事，常常托之于汉代，如“______，______”，就是借汉喻唐，以古方今。" },
+    { id: 94, question: "（2024·新课标II卷）古代诗人在写离情时，经常在诗的上下两句中分别表达离别双方的情思，如唐诗“______，______”就是如此。" },
+    { id: 95, question: "（2023·新高考Ⅰ卷）《旧唐书·音乐志》记载竖箜篌“体曲而长，二十有二弦”，而李贺《李凭箜篌引》中“______，______”两句，说明竖箜篌的弦数还有另一种可能。" },
+    { id: 96, question: "（2022·全国乙卷）李商隐《锦瑟》“______，______”两句中的数目字，引发了后世读者的多种解读。" },
+    { id: 97, question: "（2022·北京卷）诗歌之妙在言有尽而意无穷。李商隐就善于表现含蓄蕴藉之美，如《锦瑟》中间两联：“庄生晓梦迷蝴蝶，望帝春心托杜鹃。______，______。”" },
+    { id: 98, question: "（2016·北京卷）追忆往事，是陆游诗歌中常有的内容，如《书愤》 一诗中“______，______”一联，就是对抗金历史的回忆。" },
+    { id: 99, question: "曹操《短歌行》中“______，______”以月亮为喻，表现了对贤才的渴望，以及忧思的重要缘由。" },
+    { id: 100, question: "面对贤才满堂，曹操在《短歌行》中“______”，表明自己礼乐众贤的心志。" },
+    { id: 101, question: "《短歌行》“______，______”表明贤才们不畏高山远阻，屈驾来访。" },
+    { id: 102, question: "《短歌行》中，“______，______”，简笔勾勒出作者与贤人们久别重逢后的欢愉叙旧场景。" },
+    { id: 103, question: "《短歌行》借景抒情。“______，______”，以乌鸦难以择枝，喻指贤人无所依托的窘境。" },
+    { id: 104, question: "曹操的《短歌行》中的“______，______”，表达了自己希望接纳更多的人才，模仿了管子的“海不辞水，故能成其大；山不辞土石，故能成其高”。" },
+    { id: 105, question: "《归园田居》（其一）“______，______”两句直言诗人自己厌弃世俗、倾慕自然之心理，这是使人辞官归田的重要原因。" },
+    { id: 106, question: "《归园田居》（其一）“______，______”两句，借笼禽、游鱼，表露自己思归之情。" },
+    { id: 107, question: "《归园田居》（其一）“______，______”两句概述了诗人恪守愚朴、垦荒耘耔的经历。" },
+    { id: 108, question: "果木排排，茂林环宅。陶渊明在《归园田居》（其一）中也有类似情景，是“______，______”两句。" },
+    { id: 109, question: "《归园田居》（其一）“______，______”两句，运用叠词，远近结合，描绘了田园闲适悠然的风光。" },
+    { id: 110, question: "陶渊明善用双关。《归园田居》（其一）“______，______”两句，借用双关，一言回归田园后生活的恬然惬意，二言内心的清净澄澈。" },
+    { id: 111, question: "《梦游天姥吟留别》“______，______”两句借动物之声描摹出山林悚然之感。" },
+    { id: 112, question: "《梦游天姥吟留别》“______，______”两句借云水之景，刻画出环境阴沉迷暗。" },
+    { id: 113, question: "《梦游天姥吟留别》“______，______”两句概述了仙府山洞阔大、煌丽之景。" },
+    { id: 114, question: "《梦游天姥吟留别》“______”从色彩装扮角度描摹了仙人出行；“______”则从礼乐座驾角度描摹了仙人的出场。" },
+    { id: 115, question: "南宋戴埴曾说“唐人言李白不能屈身，以腰间有傲骨”，《梦游天姥吟留别》中最能体现这一评价的两句是“______，______”。" },
+    { id: 116, question: "李白常常称“谢灵运”为“谢公”，比如在《梦游天姥吟留别》“______，______”诗句中。" },
+    { id: 117, question: "《登高》中，诗人由高到低，写出了夔州之地秋景特色的两句是“______，______。”" },
+    { id: 118, question: "《登高》中，诗人借“落叶”“江水”传达出韶光易逝，壮志难酬感怆的两句是“______，______。”" },
+    { id: 119, question: "《登高》中“______，______”两句流露出诗人在动荡的时代中，本欲饮酒却又因身体原因不得不戒酒的无奈。" },
+    { id: 120, question: "《琵琶行》“______，______”两句概述琵琶女用不同手法弹奏琵琶名曲。" },
+    { id: 121, question: "《琵琶行》“______，______”两句运用比喻句，生动形象地描摹出了粗重与轻幽琵琶声交织在一起的情状。" },
+    { id: 122, question: "《琵琶行》“______，______”两句写弦声流转到滞涩的变化。" },
+    { id: 123, question: "《琵琶行》“______，______”两句运用联想描摹琵琶乐声陡然高昂，如水四溅，兵器齐鸣。" },
+    { id: 124, question: "《琵琶行》“______，______”两句借周围环境寂静，表现琵琶女弹奏技艺高超。" },
+    { id: 125, question: "《琵琶行》“______，______”两句，琵琶女自诉生平前，整理乐器与神态。" },
+    { id: 126, question: "《琵琶行》“______，______”两句通过琵琶女的自述，交代了她的居所地，为下文与诗人感情共鸣作了铺垫。" },
+    { id: 127, question: "《念奴娇·赤壁怀古》“______，______，______”三句刻画了赤壁战场上，周瑜从容娴雅，沉着应战的儒将形象。" },
+    { id: 128, question: "《念奴娇·赤壁怀古》“______，______”两句以夸张笔调写出了周瑜赢得赤壁之战的迅捷。" },
+    { id: 129, question: "《念奴娇·赤壁怀古》中，词人凭吊英雄，以“______，______”两句，清酒祭月，抒发愁闷情绪。" },
+    { id: 130, question: "与“故垒西边，人道是，三国周郎赤壁”一样，《永遇乐·京口北固亭怀古》中“______，______，______”三句也讲诉了“英雄功业虽伟，却也常常经不起流光磨洗”的道理。" },
+    { id: 131, question: "《永遇乐·京口北固亭怀古》中，词人以“______，______”两句描写了宋武帝曾经居所的环境。" },
+    { id: 132, question: "《永遇乐·京口北固亭怀古》中“______，______”两句，记叙了刘义隆想学霍去病建功立业，却又出兵失利之事。" },
+    { id: 133, question: "《永遇乐·京口北固亭怀古》中，词人以“______，______”两句描绘了金人南侵耻辱渐被人们淡忘的表现。" },
+    { id: 134, question: "辛弃疾在《永遇乐·京口北固亭怀古》中，用典故表明虽年老却依然希望为国立功的句子是“______，______”，与曹操《龟虽寿》“烈士暮年，壮心不已”意蕴接近。" },
+    { id: 135, question: "《声声慢》“______，______，______”大量使用叠词，表现了女词人孤独空寂、迷茫无助的心理。" },
+    { id: 136, question: "《声声慢》“______，______”两句，词人直言天气无常、调养身体困难，写出了其生活困窘之态。" },
+    { id: 137, question: "《声声慢》“______，______、______”，以声衬情，虽看似仅写傍晚时分雨声，实则将凄绝之感表达到极致。" },
+    { id: 138, question: "小明为了完成一份计划书，整整花了一周的时间；而小王则只用了两个晚上，就完成了二十份风格迥异的计划书。小明深有感叹，很好奇。小王说他使用了人工智能。这与《劝学》中的“______，______”观点不谋而合。" },
+    { id: 139, question: "古人举例论证时，喜欢“山”“水”并用。《劝学》中，荀子为了论证积累对学习的重要性，举“山”的例子后，又用“______，______”这一例作补充。" },
+    { id: 140, question: "《劝学》“______，______”两句论述了品德积累对智慧养成的正向价值。" },
+    { id: 141, question: "《劝学》“______，______”两句阐明了远行与积累间的关系。" },
+    { id: 142, question: "《劝学》中，作者以“金”“石”为喻，强调了坚持的正向价值的两句是“______，______。”" },
+    { id: 143, question: "《劝学》中，荀子以“螃蟹”为喻，论述了学习不能浮躁的道理的三句话是“______，______，______。”" },
+    { id: 144, question: "《师说》鲜明提出了老师职责的两句是“______，______。”" },
+    { id: 145, question: "《师说》“______，______”两句以问句形式，强调了人生中疑惑不可避免的原因。" },
+    { id: 146, question: "《师说》中，韩愈认为，不应以年龄大小作为求学与否标准的两句是：“______，______。”" },
+    { id: 147, question: "《师说》中，作者用“______，______”概述了当时社会上，拜师求学之风不浓厚，人们疑惑始终得不到解决的现实。" },
+    { id: 148, question: "韩愈在《师说》中批判了世人在从师问题上截然不同的态度：对孩子“______”，对自身“______。”" },
+    { id: 149, question: "《师说》“______，______”两句说明了启蒙老师的主要职责。" },
+    { id: 150, question: "《师说》中，韩愈列举了很多学习怪象。人们不明文章标点，却“______”，然而一遇到“______”这样的大问题时，却又不从师学习。" },
+    { id: 151, question: "本文中韩愈针对学习时抓不住重点，不知句读从师，不解惑反而不从师的现象，直接点明自己的态度，认为这样做，最终导致的结果是：“______，______。”" },
+    { id: 152, question: "《师说》中，士大夫认为巫医乐师等人不需要从师的原因是“______，______。”" },
+    { id: 153, question: "《师说》“______，______”两句表明了作者心中的一个疑惑认识落差：当时很多君子的见识不及巫医乐师等人。" },
+    { id: 154, question: "《师说》中，韩愈从“孔子从师多位”现象中得出了一个道理：“______，______”，说明老师学识不一定比弟子丰厚。" },
+    { id: 155, question: "现代社会，信息传播迅捷，各行各业都涌现出不少技精业熟的人才，可以用《师说》“______，______”两句解释。" },
+    { id: 156, question: "《师说》文末“______，______”两句交待了李蟠的学习爱好与功底。" },
+    { id: 157, question: "《赤壁赋》“______，______”交待了苏子与客游赤壁的时间。" },
+    { id: 158, question: "《赤壁赋》中写江雾弥漫、无边无际、远接天际的两句是“______，______。”" },
+    { id: 159, question: "苏轼《赤壁赋》中描写江面美景和王勃《滕王阁序》中“秋水共长天一色”异曲同工的两句是“______，______。”" },
+    { id: 160, question: "《赤壁赋》概括曹军攻破荆州顺流而下，军容盛状的两句是“______，______。”" },
+    { id: 161, question: "《赤壁赋》中，作者游赤壁时举杯邀约客人饮酒，“______，______”写了吟诵的诗歌内容。" },
+    { id: 162, question: "《赤壁赋》“______，______”两句写出了小船自由飘荡，越过无边江面的情形。" },
+    { id: 163, question: "《赤壁赋》“______”写作者越江时，迅捷如风的状态，“______”写作者越江时，飘逸如仙的感受。" },
+    { id: 164, question: "《赤壁赋》“______，______”两句运用夸张手法，写出了客人箫声撼人的力量。" },
+    { id: 165, question: "《赤壁赋》中，客人在阐述乐调悲怀原因时，“______，______”两句描绘了一幅与苏子荡漾江中，与麋鹿为伴的图景。" },
+    { id: 166, question: "苏轼在《赤壁赋》“______，______”两句中流露出生命短暂、人生渺小的思想。" },
+    { id: 167, question: "《赤壁赋》中写作者希望与神仙相交，与明月同在的句子是：“______，______。”" },
+    { id: 168, question: "《赤壁赋》中，面对浩浩荡荡、奔腾不息的长江，吹洞箫的客人心生反差，发出了人生短暂之叹“______，______。”" },
+    { id: 169, question: "“人民是文艺创作的源头活水”，文艺创作只有扎根人民，才能获得如苏轼在《赤壁赋》中所说的“______，______。”" },
+    { id: 170, question: "《赤壁赋》“______，______”写苏子与客菜果吃完后的凌乱之景。" },
+    { id: 171, question: "《登泰山记》中“______，______”记述了攀行几十里的道路皆为众多的石阶。" },
+    { id: 172, question: "《登泰山记》，作者登泰山的时间是“乾隆三十九年十二月”，路线是京师、济河、长清，“______，______”，然后才到达目的地。" },
+    { id: 173, question: "《登泰山记》中“______，______”记述了泰山中谷的流水概况。" },
+    { id: 174, question: "《登泰山记》中，“______，______”所描述的地方就是当时人们所称的“天门”。" },
+    { id: 175, question: "《登泰山记》中，“______，______”两句写登泰山时天气恶劣、登阶艰难。" },
+    { id: 176, question: "《登泰山记》中，作者用拟人、比喻手法写刚登泰山山顶时所看到的景观的句子是“______，______。”" },
+    { id: 177, question: "《登泰山记》“______，______”两句笔墨简练，勾画了作者登临山顶后，所观山水与云雾，温柔逸美。" },
+    { id: 178, question: "《登泰山记》“______，______”两句描写了作者登顶后，眼中夕阳城市与山水之态。" },
+    { id: 179, question: "《登泰山记》“______，______”两句点明了作者和友人观日出的时间。" },
+    { id: 180, question: "《登泰山记》中，作者写泰山顶上观日出，“______”一句描写的天气与前文“迷雾冰滑”照应，再次凸显天气恶劣。" },
+    { id: 181, question: "《登泰山记》，日出前，“______”一句中的山势描摹，形象生动，写出了作者和友人所处位置之高。" },
+    { id: 182, question: "《登泰山记》中“______，______”两句写泰山顶上看到太阳将出时的奇幻景色，为下文日出壮景埋下伏笔。" },
+    { id: 183, question: "《登泰山记》“______，______”两句中，旭日如丹砂一般艳丽，倒映在海面，上下辉映，极富生机。" },
+    { id: 184, question: "《登泰山记》中与巴金《海上日出》：“转眼间天边出现了一道红霞……它旁边的云片也突然有了光彩”描写相关的两句是“______，______。”" },
+    { id: 185, question: "姚鼐在《登泰山记》中用比喻刻画西边颜色驳杂诸峰，更显日观峰雄峻的句子是：“______，______。”" },
+    { id: 186, question: "《登泰山记》中“______，______，______”，描述了泰山山石的颜色和形状特点。" },
+    { id: 187, question: "登泰山记》“______，______”两句概述了山松生长环境与形态特点。" },
+    { id: 188, question: "古诗文中常蕴含着很多传统文化常识。比如《登泰山记》中“______”就使用了年号纪年法，“______”则体现了古人姓、名、字表达的习惯性顺序。" },
+    { id: 189, question: "《诗经·静女》“______，______”两句，写女主人公赠送给心上人红色之草，深得心上人喜爱。" },
+    { id: 190, question: "《诗经·静女》“______，______”写女主人公跋山涉水，采集野草，野草美艳夺目。" },
+    { id: 191, question: "《侍坐》中“______，______”两句，孔子担心弟子不敢言说，开门见山，宽慰众弟子。" },
+    { id: 192, question: "《侍坐》中，子路表示，对于一个夹在大国之间，又“______，______”的“千乘之国”，自己只要三年就能使百姓勇敢并懂规矩。" },
+    { id: 193, question: "《侍坐》中，冉有表示，治理一个小国，他用三年时间，就能“______”；对于礼乐教化，则“______”，自己却没有办法。" },
+    { id: 194, question: "《侍坐》中公西华在谈志向前，“______，______”两句表明自己的谦逊。" },
+    { id: 195, question: "《侍坐》中公西华遇到祭祀祖先、诸侯朝见天子时，“______，______”两句表明了自己的志向。" },
+    { id: 196, question: "《侍坐》“______，______，______”，谈及志向前，曾皙弹乐起身，一则表明对老师的恭谨，二则表明自己的高雅趣味。" },
+    { id: 197, question: "《侍坐》中，曾晳谈及志向时描绘了一幅美好图景：暮春时节，“______”，人们洗濯，“______”，然后唱歌回家。" },
+    { id: 198, question: "《侍坐》中，曾皙不言其志，而是描述了一副和谐的图景：“______，______”，水中洗濯，沐风而立，含蓄地表达出“礼治”的社会理想。" },
+    { id: 199, question: "《侍坐》中，孔子听闻子路志向后笑了笑，这是因为他认为“______，______。”" },
+    { id: 200, question: "《侍坐》中孔子点评了几位弟子的志向，其中“______，______”两句表达了他对公西华才能的充分肯定。" },
+    { id: 201, question: "《谏太宗十思疏》中“______，______”两句，借泉水远流之喻，引出治国需要积累德行道义的重要性。" },
+    { id: 202, question: "《谏太宗十思疏》开篇，比喻推理打开话题，引出正题“______，______”，巧妙地构成三个排比句。" },
+    { id: 203, question: "《谏太宗十思疏》“______，______”概述君主权力与地位之重。" },
+    { id: 204, question: "《谏太宗十思疏》反面设喻，阐述“不念居安思危，戒奢以俭”就如同“______，______。”" },
+    { id: 205, question: "《谏太宗十思疏》“______，______”两句，点明了帝王身负上天重责。" },
+    { id: 206, question: "魏征《谏太宗十思疏》“______，______”两句陈述历代帝王在忧患中励政，基业稳定后颓然的规律，希望太宗持之以恒推德布恩。" },
+    { id: 207, question: "《谏太宗十思疏》“______，______”两句与《诗经》“靡不有初，鲜克有终”观点相似。" },
+    { id: 208, question: "《谏太宗十思疏》中，魏征分析帝王夺取天下时才能有余的原因是：“______”，守天下能力不足的原因是“______。”" },
+    { id: 209, question: "《谏太宗十思疏》中“______，______”两句用正反对比手法，阐述诚心待民的重要性。" },
+    { id: 210, question: "《谏太宗十思疏》中“______，______”两句，魏征指出了君主酷罚人民的行为。" },
+    { id: 211, question: "《谏太宗十思疏》“______，______”两句，魏征直言人民怨恨力量很大。" },
+    { id: 212, question: "《谏太宗十思疏》“______”“______”两句，魏征以船、车为喻，阐明了民心对国家存亡的重大影响。" },
+    { id: 213, question: "《谏太宗十思疏》“______，______”两句，魏征从思想修养方面为太宗提出意见，希望戒骄戒躁，从谏如流。" },
+    { id: 214, question: "魏征《谏太宗十思疏》“______，______”两句从理政角度劝谏太宗不要贪图享乐，要勤勉政事。" },
+    { id: 215, question: "魏征《谏太宗十思疏》“______，______”两句从用人方面，劝谏太宗广开言路，不听信谗言。" },
+    { id: 216, question: "《谏太宗十思疏》“______，______”两句，魏征就赏罚事宜，给太宗提出了思考的方向。" },
+    { id: 217, question: "《论语》“君子不以言举人，不以人废言”选才纳言观点与《谏太宗十思疏》中的“______，______”相似。" },
+    { id: 218, question: "魏征在《谏太宗十思疏》中认为，若太宗能做好“十思”，“______，______”，出游闲适，颐养长寿。" },
+    { id: 219, question: "在《谏太宗十思疏》中，魏征期望通过君主多方努力，达到“无为而治”的理想政治境界是“______，______。”" },
+    { id: 220, question: "《谏太宗十思疏》文末“______”“______”“______”几句，魏征通过反问，指出帝王代劳百官之职劳碌的窘况与弊端。" },
+    { id: 221, question: "《阿房宫赋》“______，______”，写阿房宫建成后遮蔽天空的盛状。" },
+    { id: 222, question: "《阿房宫赋》“______，______”，写阿房宫走势。" },
+    { id: 223, question: "《阿房宫赋》“______，______”借河流入宫，侧面写出了阿房宫占地之广。" },
+    { id: 224, question: "《阿房宫赋》形象描写阿房宫走廊、屋角之句是“______，______。”" },
+    { id: 225, question: "《阿房宫赋》写宫殿楼阁随地形而建，结构层次错落精巧的两句是“______，______。”" },
+    { id: 226, question: "《阿房宫赋》“______，______，______”写阿房宫建筑回环曲折，建筑稠密。" },
+    { id: 227, question: "《阿房宫赋》以“虹”为喻，描写复道壮美的两句是“______，______。”" },
+    { id: 228, question: "《阿房宫赋》“______，______”两句，阿房宫所据地势起伏，人身处其中，不知方向。" },
+    { id: 229, question: "《阿房宫赋》中从主观感受写歌舞盛况，以歌舞纷繁衬托生活奢华的几句是：“______，______，______，______。”" },
+    { id: 230, question: "《阿房宫赋》中，六国败亡后，“______，______”这些人离开故国来到秦国。" },
+    { id: 231, question: "《六国论》中批评赵国杀良将，不能抗秦到底的句子是“______，______，______。”" },
+    { id: 232, question: "《六国论》“______，______”两句，写了燕赵亡国的不得已表现与原因。" },
+    { id: 233, question: "《六国论》“______，______”两句，苏洵设想韩魏楚齐改变曾经的做法，可能还能与秦国一较高下。" },
+    { id: 234, question: "苏洵在《六国论》中“______，______”，敏锐地指出了对抗秦国的办法，会让秦国寝食难安。" },
+    { id: 235, question: "苏洵在《六国论》中告诫统治者不要被强敌威势所迫的句子是“______。”" },
+    { id: 236, question: "《六国论》中，作者含蓄表明写作目的的句子是“______，______，______。”" },
+    { id: 237, question: "屈原《离骚》中表明自己出身高贵的句子“______，______。”" },
+    { id: 238, question: "屈原《离骚》中表明自己降生时令祥瑞的句子“______，______。”" },
+    { id: 239, question: "《离骚》“______，______”两句，先父为诗人取名，寄托美好愿景。" },
+    { id: 240, question: "屈原《离骚》“______，______”表明自己兼具美好品质和优秀才能。" },
+    { id: 241, question: "《离骚》“______，______”两句写诗人身披香草，缀花为装饰，表明高洁品质" },
+    { id: 242, question: "《离骚》“______，______”两句表明时不我待，要珍惜时间。" },
+    { id: 243, question: "屈原在《离骚》中借坚贞芳香植物表现自己精勤修德，践行忠善长久之道的句子：“______，______。”" },
+    { id: 244, question: "《离骚》中写时间更替很快的句子是“______，______。”" },
+    { id: 245, question: "《离骚》“______，______”两句写屈原担心国君易老、昏庸误国、保守落后。" },
+    { id: 246, question: "《离骚》与“少壮不努力，老大徒伤悲”异曲同工之妙的句子是“______，______。”" },
+    { id: 247, question: "屈原《离骚》“______，______”两句表明自己崇仰真理，当仁不让，拥有强烈道德觉醒意识。" },
+    { id: 248, question: "《望海潮》开篇“______，______，______”点明杭州景色美丽、历史悠久。" },
+    { id: 249, question: "《望海潮》“______，______”两句描摹树绕湖畔、湖桥精致、楼馆窗饰精美。" },
+    { id: 250, question: "《望海潮》“______，______”，钱塘江堤上，树木绕堤，江水激荡，白莽一片。" },
+    { id: 251, question: "《望海潮》“______”直言钱塘江广阔浩瀚无边。" },
+    { id: 252, question: "《望海潮》“______，______”写出了市场繁荣、人们生活富裕的表现。 " },
+    { id: 253, question: "《陈情表》“______，______”两句，概括了李密幼年时期的悲惨遭遇。" },
+    { id: 254, question: "《陈情表》“______，______”两句，概述了祖母收养我的原因以及如何照料。" },
+    { id: 255, question: "《陈情表》“______，______”两句，作者自诉自己没有同胞依靠，家族衰微，福分浅薄。" },
+    { id: 256, question: "《陈情表》“______，______”，言明没有近亲、内侍帮扶。" },
+    { id: 257, question: "《陈情表》中刻画自己孤单的名句是“______，______。”" },
+    { id: 258, question: "《陈情表》文笔简洁流畅，语言生动，“______，______”概括描摹了祖母的垂危之状。" },
+    { id: 259, question: "《陈情表》“______，______”，直言晋朝教化清明，从自身家世过渡到国恩浩荡。" },
+    { id: 260, question: "从《陈情表》“______，______”两句可以看出魏晋对汉代选官制度有所沿用。" },
+    { id: 261, question: "《陈情表》“______”向晋武帝自言身份低微，“______”直言皇恩深厚，无以回报。" },
+    { id: 262, question: "《陈情表》“______，______”，朝廷多次下诏，催促作者上任。" },
+    { id: 263, question: "“纸上得来终觉浅，绝知此事要躬行”。苏轼在《石钟山记》中明确指出“______，______”是错误做法，表现出注重调查研究的求实精神。" },
+    { id: 264, question: "苏轼在《石钟山记》着力渲染阴森可怖的环境气氛，烘托出亲身探访的不易，为下文批评“______，______”埋下伏笔。" },
+    { id: 265, question: "苏轼《石钟山记》“______，______”论述了知识浅薄之人无法准确知道石钟山得名由来的原因。" },
+    { id: 266, question: "苏轼《石钟山记》中，表现作者写作本文原因的两句是“______，______。”" },
+    { id: 267, question: "“抽刀断水水更流，举杯消愁愁更愁”，平添的酒意反而激起愁海狂澜。《拟行路难（其四）》“______，______”也有异曲同工之妙。" },
+    { id: 268, question: "《拟行路难（其四）》中“______，______”表现出当时社会制度对寒士的极度压制，让诗人无言以对。" },
+    { id: 269, question: "《项脊轩志》“______，______”，点明家中老妪身份。" },
+    { id: 270, question: "《项脊轩志》中“______，______”两句，写明老妪对归氏家中贡献，归有光母亲对其十分关照。" },
+    { id: 271, question: "《项脊轩志》中“______，______”两句追忆老妪诉说自己姐姐在怀哭泣之场景。" },
+    { id: 272, question: "《项脊轩志》中“______，______”两句，祖母很久没有看见归有光，心中疑惑丛生。" },
+    { id: 273, question: "《报任安书（节选）》“______，______”，提到司马迁编撰史书时，取材范围。" },
+    { id: 274, question: "司马迁在《报任安书（节选）》中说自己收集历史旧闻，反复考察历史事实，创作《史记》的目的是“______，______”，以此来成就一家学说。" },
+    { id: 275, question: "《报任安书（节选）》中，司马迁向任安透露自己忍辱负重坚持完成《史记》，希望有朝一日这部书能够“______，______，______”这样自己也没有什么遗憾了。" },
+    { id: 276, question: "司马迁《报任安书（节选）》中“______，______”两句与《离骚》“虽九死其犹未悔”同样表达了不惧死亡、不畏牺牲的精神。" },
+    { id: 277, question: "《礼记·大道之行也》“______，______”，大同社会中，人们不一定想将财物据为己有。" },
+    { id: 278, question: "《礼记·大道之行也》“______，______”，大同社会中，人们出力，不一定是为了自己的私利。" },
+    { id: 279, question: "《青玉案·元夕》中“______，______，______”用比喻手法写出十五之夜焰火乍放后缤纷如落雨的美丽景象。" },
+    { id: 280, question: "《青玉案·元夕》中“______”一句，写车水马龙、人潮拥挤的观灯盛况。" },
+    { id: 281, question: "《青玉案·元夕》“______，______，______”生动展现了元宵节整夜百乐齐鸣、花灯炫目的热闹景象。" },
+    { id: 282, question: "刘克庄《贺新郎》中用一个极形象比喻“______”，说明国运已衰微不堪。" },
+    { id: 283, question: "刘克庄《贺新郎》中“______，______”问句，淋漓尽致地表达了请缨报国之士的热忱。" },
+    { id: 284, question: "刘克庄《贺新郎》中“______，______”，呼吁当权者任人唯贤，抒发了怀才不遇的感叹。" },
+    { id: 285, question: "刘克庄《贺新郎》中“______，______”，连用西汉张良、唐将李筌两个典故。" },
+    { id: 286, question: "刘克庄《贺新郎》中“______”既表现出词人少年的雅趣，也流露出报国从军的夙愿。" },
+    { id: 287, question: "《朝天子·咏喇叭》“______，______”，用拟人手法刻画狐假虎威的宦官形象。" },
+    { id: 288, question: "《朝天子·咏喇叭》“______，______”，人们听着喇叭声，感觉“忧惧”颇深。" },
+    { id: 289, question: "《〈论语〉十二章》“______，______”两句，反问语气中，孔子认为施行仁德在于自身，而非别人。" },
+    { id: 290, question: "《〈论语〉十二章》中，在孔子从视听言动提出合乎礼的要求后，“______，______”两句既体现出颜渊的谦逊，也表现出对老师的认可。" },
+    { id: 291, question: "《〈论语〉十二章》中提出儒家待人接物之道，认为要设身处地从他人着想的句子是：“______，______。”" },
+    { id: 292, question: "《论语·十二章·阳货》“______，______”两句，写出学习《诗经》对于侍奉父母、君主的意义。" },
+    { id: 293, question: "《将进酒》“______，______”，写河水一来一去，形成了往复咏叹的韵律。" },
+    { id: 294, question: "《将进酒》“______，______”，抒发了对人生易老光阴易逝的感慨。" },
+    { id: 295, question: "《将进酒》“______，______”，表面宣扬及时行乐的思想，实则借狂放行为，流露怀才不遇之悲愤。" },
+    { id: 296, question: "《将进酒》“______，______”，表现了诗人对自己才能的充分肯定和屡遭失败后不肯屈服的倔强性格。" },
+    { id: 297, question: "《将进酒》“______，______”藐视富贵利禄，又流露消极待世之感。" },
+    { id: 298, question: "《江城子·乙卯正月二十日夜记梦》中“______，______”两句，一写词人与亡妻之墓遥远，二则也在暗写睽隔阴阳的悲痛。" },
+    { id: 299, question: "《江城子·乙卯正月二十日夜记梦》中“______，______”两短句，概述了词人劳倦年衰之态。" },
+    { id: 300, question: "《江城子·乙卯正月二十日夜记梦》中“______，______，______”三句，将自己对亡妻的幽思、处境的不堪，融入到形貌的描写中。" },
+    { id: 301, question: "《江城子·乙卯正月二十日夜记梦》中写词人梦会亡妻，“______，______”，曾经，妻子临窗而坐，对镜装扮。" },
+    { id: 302, question: "《春江花月夜》“______，______”，水天纯澈，皓月当空。" },
+    { id: 303, question: "《春江花月夜》中，清明澄彻的天地引起诗人遐思冥想，“______，______”富有哲理，以自然事物与个体生命的变化，道出了物是人非之感。" },
+    { id: 304, question: "《春江花月夜》中“______，______”，个体生命短暂即逝，但人类却绵延久长，如月永恒。" },
+    { id: 305, question: "《春江花月夜》中“______，______”，大江急流，月光却似乎有所期待。" },
+    { id: 306, question: "《春江花月夜》“______，______”，借游子、思妇互相牵挂，抒发离情别绪。" },
+    { id: 307, question: "《春江花月夜》“______，______”，众多游子离愁别恨之广。" },
+    { id: 308, question: "《屈原列传》中，司马迁认为《离骚》的创作背景除了楚怀王听信谗言、不能明辨是非以外，还有“______，______”，一针见血地指出了当时朝廷小人当道、正直之人遭到排挤的黑暗现实。" },
+    { id: 309, question: "《屈原列传》中“______”，在详细分析《离骚》创作背景后，概述了作《离骚》时候的情绪。" },
+    { id: 310, question: "《屈原列传》“______”，人没有出路时常会追念根本。" },
+    { id: 311, question: "《屈原列传》“______，______”，人在疲困时都要向天求助。" },
+    { id: 312, question: "一个人在辛苦困倦到极点时，往往会仰头长叹：“天啊！”这种情况在司马迁《屈原列传》中有形象描述：“______，______。”" },
+    { id: 313, question: "《屈原列传》“______，______”，人在病痛或忧伤时都要向父母求助。" },
+    { id: 314, question: "《屈原列传》中，作者司马迁连用“______，______”这两个被动句写出了屈原诚信待人却被猜疑、忠心耿耿却被诽谤的现实。" },
+    { id: 315, question: "《屈原列传》“______，______”，司马迁对《诗经》里《国风》和《小雅》进行评价。" },
+    { id: 316, question: "司马迁《屈原列传》“______，______”两句，写出《离骚》所写内容涉及起止时间。" },
+    { id: 317, question: "司马迁《屈原列传》“______，______”，概述了《离骚》中的主要内容关乎道德与治国理政，“______”，相关论述透彻。" },
+    { id: 318, question: "贾谊《过秦论》“______，______”概述了孝文王、庄襄王时期的国家统治状态。" },
+    { id: 319, question: "贾谊《过秦论》“______”“______”，运用借代手法，概述了始皇武力、刑罚征服天下。" },
+    { id: 320, question: "贾谊《过秦论》“______，______，______”最能表现秦始皇武力统一天下势不可挡。" },
+    { id: 321, question: "贾谊《过秦论》“______，______”，写秦始皇用酷刑奴役、震慑天下百姓。" },
+    { id: 322, question: "贾谊《过秦论》“______，______”写秦始皇征服南部之地后，当地君主俯首称臣之态。" },
+    { id: 323, question: "贾谊《过秦论》“______，______”，秦始皇统一天下后采取一系列防御措施。" },
+    { id: 324, question: "贾谊《过秦论》“______，______”两句，概述了秦始皇击退防御北方匈奴的措施。" },
+    { id: 325, question: "贾谊《过秦论》“______，______”，概述了始皇焚书坑儒的愚民措施。" },
+    { id: 326, question: "贾谊《过秦论》中，始皇为削弱民间武力，“______，______”，在咸阳销毁兵器，熔造出十二个金属人。" },
+    { id: 327, question: "贾谊《过秦论》中，因为“______，______”，所以秦始皇自认为江山牢固。" },
+    { id: 328, question: "贾谊《过秦论》“______，______”，始皇派遣精锐心腹把守要害之地。" },
+    { id: 329, question: "高适的《燕歌行（并序）》“______，______”，边境战事起，将士们将出征。" },
+    { id: 330, question: "初唐时期，战场建立功业是很多人追求的目标。高适《燕歌行》中“______”这一句就是很好证明。此外，对为国效力之人，最高统治者表现出来的态度是“______”，推动了这种向往战场建立功业风气的形成。" },
+    { id: 331, question: "在高适的《燕歌行（并序）》中，“______”，战报急切，侧面写出了敌人战事紧急，“______”这一句用比喻描写敌军来势汹汹。" },
+    { id: 332, question: "高适《燕歌行（并序）》“______，______”，连叙两个地名，概括了战事前线的大体位置，也写出了战争一触即发的状态。" },
+    { id: 333, question: "《李凭箜篌引》中运用通感手法直接描摹乐声，激越动听的两句是“______，______。”" },
+    { id: 334, question: "《李凭箜篌引》中“______，______”两句，以浪漫夸张的手法写音响效果，长安城冷气寒光，全被乐声消融。" },
+    { id: 335, question: "李贺《李凭箜篌引》“______，______”两句描写音乐可以震破五色石，引来秋雨。" },
+    { id: 336, question: "《李凭箜篌引》，美妙绝伦的乐声传入神山，“______”令神妪为之感动不已；乐声感物至深，致使“______。”" },
+    { id: 337, question: "《李凭箜篌引》中“______，______”两句，主要借用静物，烘托音乐演奏的超凡技巧和神奇魅力，幽深渺远。" },
+    { id: 338, question: "苏洵《六国论》中，指出齐国虽然没有贿赂秦国，却也随着五国灭亡而灭亡的原因是“______，告诫统治者不要被强敌积久而成的威势所胁迫的句子是“______。”" },
+    { id: 339, question: "苏轼《念奴娇·赤壁怀古》中，“______”是对上片所描写的雄伟江山的总评，“______”描写了周瑜外貌，他虽为武将，却有文士风度。" },
+    { id: 340, question: "乡村民宿“民乐居”修建时，有人建议用柳宗元《种树郭橐驼传》中“______，______”两句，强调植树者要顺应树木天性，来栽种树木。" },
+    { id: 341, question: "讲解苏轼《石钟山记》时，李老师告诉学生下判断要亲自探究、以事实为依据，指出“______，______”这样的做法不可取。" },
+    { id: 342, question: "古人作诗常用草木繁盛反衬荒凉，抒发盛衰兴亡的感慨，如“______，______。”" },
+    { id: 343, question: "《阿房宫赋》中，杜牧描写了阿房宫内的奢靡生活，那光如明星闪亮的，是宫女们“______”；渭水漂浮起脂膏，则是“______”的结果。" },
+    { id: 344, question: "《六国论》中，苏洵说六国灭亡不是兵器、战术的问题，而是“______”，并以“______”的比喻讥讽子孙不珍惜先祖父得之不易的尺寸之地。" },
+    { id: 345, question: "“美人”这一意象经常出现在古诗文中，有的虚写，有的实写，如“______，______。”" },
+    { id: 346, question: "《种树郭橐驼传》中，柳宗元将郭橐驼所处乡里“______”政令频出的治民现象与种树太殷、太勤的态度和方法相类比，突出了文章“______”的写作目的。" },
+    { id: 347, question: "小明给同学小华辅导数学，小华进步很快，期末考试时分数居然超过小明，小明也不气恼，他笑着用韩愈《师说》中的“______，______”两句自嘲。" },
+    { id: 348, question: "古人经常用“君子”“小人”分别指称道德高尚和品行低下的人，如“______，______。”" },
+    { id: 349, question: "暑假，彤彤参观新农村建设，看到海鸥在村子四周时起时落之景，不禁想起了杜甫《客至》的诗句：“______，______。”" },
+    { id: 350, question: "家长会上，班主任张老师引用柳宗元《种树郭橐驼传》中的“______，______”两句，告诫家长们不要溺爱进而伤害孩子。" },
+    { id: 351, question: "古诗文中描写事物常用雅称，比如称小船为“扁舟”，唐宋诗文中的“______”“______”等等，就是如此。" },
+    { id: 352, question: "杜牧《阿房宫赋》中“______，______”两句，以梁柱上的钉子数量与粮仓里的米粒作比，突出秦王奢侈。" },
+    { id: 353, question: "李白曾在《寄远十二首·其四》中写道：“玉箸落春镜，坐愁湖阳水。”高适在《燕歌行》中“______，______”也用玉箸来形容思妇眼泪，流露出自己的同情。" },
+    { id: 354, question: "小明在旅游时看到“江水与天色相连”的月夜美景，他便把“______，______”两句诗作为朋友圈文案开场白，赢得了众多点赞。" },
+    { id: 355, question: "“橹”在古代有很多含义。如在苏轼《念奴娇·赤壁怀古》“樯橹灰飞烟灭”一句中指“船桨”，在贾谊的《过秦论》中指“大盾牌”，《过秦论》中相应的语句是“______，______。”" },
+    { id: 356, question: "小李最近读一本历史小说，其中有一个画面让他印象深刻：主人公一边照着镜子一边喟叹年华易逝。他不禁想起前人诗句“______，______。”" },
+    { id: 357, question: "家长会上，班主任倡议家长们要用《种树郭橐驼传》中尊重天性的方式教育孩子，不要像文中“他植者”那样“______，______”，过度关注，监控成长。" },
+    { id: 358, question: "古代诗人咏史怀古，常借三国风云，寓情于史，或抒发对历史沧桑的深切感悟，或表达对个人命运的无限感慨，如“______，______。”" },
+    { id: 359, question: "《石钟山记》中，苏轼通过“______，______”两句表达了对郦道元石钟山命名之说的怀疑。" },
+    { id: 360, question: "高适在《燕歌行》中，通过“______，______”这两句描写少妇与征人，刻画出战争给百姓带来的苦难。" },
+    { id: 361, question: "“乌鸦”这种鸟在古诗文中经常出现，如“______，______。”" },
+    { id: 362, question: "角度不同，结论相异。同样是荆轲刺秦，司马迁肯定了荆轲的英勇无畏，而苏洵在《六国论》中用“______，______”表达了不同见解。" },
+    { id: 363, question: "杜甫《客至》“______，______”两句以互文手法，流露出诗人清扫小道、开门待客的欢喜。" },
+    { id: 364, question: "“烟”飘忽不定、隐约可见，被诗人写进作品中时，它就成了“有意味的形式”，寄寓情感，如“______，______。”" },
+    { id: 365, question: "司马迁在《报任安书》中说，自己编写《史记》“______”，便遭遇了李陵之祸，因痛惜这部书不能完成，所以“______。”" }
+        ];
+
+        // 独立定义答案，通过ID与题目关联
+        const answerBanks = {
+    1: "明明如月，何时可掇。",
+    2: "周公吐哺。",
+    3: "山不厌高，海不厌深。",
+    4: "月明星稀，乌鹊南飞。",
+    5: "暧暧远人村，依依墟里烟。",
+    6: "久在樊笼里，复得返自然。",
+    7: "羁鸟恋旧林，池鱼思故渊。",
+    8: "暧暧远人村，依依墟里烟。",
+    9: "榆柳荫后檐，桃李罗堂前。",
+    10: "安能摧眉折腰事权贵，使我不得开心颜。",
+    11: "无边落木萧萧下，不尽长江滚滚来/万里悲秋常作客，百年多病独登台。",
+    12: "无边落木萧萧下，不尽长江滚滚来。",
+    13: "转轴拨弦三两声，未成曲调先有情。",
+    14: "岂无山歌与村笛，呕哑嘲哳难为听。",
+    15: "五陵年少争缠头，一曲红绡不知数。",
+    16: "醉不成欢惨将别，别时茫茫江浸月。",
+    17: "座中泣下谁最多，江州司马青衫湿。",
+    18: "别有幽愁暗恨生，此时无声胜有声。",
+    19: "住近湓江地低湿，黄芦苦竹绕宅生。",
+    20: "轻拢慢捻抹复挑，初为《霓裳》后《六幺》。",
+    21: "间关莺语花底滑，幽咽泉流冰下难。",
+    22: "沉吟放拨插弦中，整顿衣裳起敛容。",
+    23: "元嘉草草，封狼居胥，赢得仓皇北顾。",
+    24: "封狼居胥；赢得仓皇北顾。",
+    25: "金戈铁马，气吞万里如虎。",
+    26: "上食埃土，下饮黄泉。",
+    27: "积善成德，而神明自得，圣心备焉。",
+    28: "不如须臾之所学也；不如登高之博见也。",
+    29: "十二门前融冷光，二十三丝动紫皇。",
+    30: "吾尝终日而思矣，不如须臾之所学也。",
+    31: "驽马十驾，功在不舍。",
+    32: "君子博学而日参省乎己，则知明而行无过矣。",
+    33: "好古文；六艺经传皆通习之。",
+    34: "小学而大遗，吾未见其明也。",
+    35: "道之所存，师之所存也/闻道有先后，术业有专攻。",
+    36: "舳舻千里，旌旗蔽空。",
+    37: "诵明月之诗，歌窈窕之章。",
+    38: "月出于东山之上，徘徊于斗牛之间。",
+    39: "惟江上之清风。",
+    40: "余音袅袅，不绝如缕。",
+    41: "而未尝往也；而卒莫消长也。",
+    42: "月明星稀，乌鹊南飞。",
+    43: "纵一苇之所如，凌万顷之茫然。",
+    44: "问君能有几多愁？恰似一江春水向东流。",
+    45: "小楼昨夜又东风；恰似一江春水向东流。",
+    46: "雕栏玉砌应犹在，只是朱颜改。",
+    47: "佳期如梦，忍顾鹊桥归路。",
+    48: "可使有勇，且知方也。",
+    49: "风乎舞雩，咏而归。",
+    50: "二川溶溶，流入宫墙。",
+    51: "一肌一容，尽态极妍。",
+    52: "使秦复爱六国之人，则递三世可至万世而为君，谁得而族灭也？",
+    53: "覆压三百余里，隔离天日。",
+    54: "多于机上之工女；多于市人之言语。",
+    55: "（则）秦之所大欲，诸侯之所大患。",
+    56: "奉之弥繁，侵之愈急。",
+    57: "吴楚东南坼，乾坤日夜浮。",
+    58: "吴楚东南坼，乾坤日夜浮。",
+    59: "草创未就；（是以）就极刑而无愠色。",
+    60: "随意春芳歇，王孙自可留。",
+    61: "江晚正愁余，山深闻鹧鸪。",
+    62: "中间多少行人泪；可怜无数山。",
+    63: "己所不欲，勿施于人。",
+    64: "仁者不忧，勇者不惧。",
+    65: "与子同袍；与子同泽。",
+    66: "江天一色无纤尘，皎皎空中孤月轮。",
+    67: "谁家今夜扁舟子，何处相思明月楼。",
+    68: "黄鹤之飞尚不得过，猿猱欲度愁攀援。",
+    69: "其险也如此，嗟尔远道之人胡为乎来哉。",
+    70: "地崩山摧壮士死，然后天梯石栈相钩连。",
+    71: "锦城虽云乐 ，不如早还家。",
+    72: "一夫当关，万夫莫开。",
+    73: "丞相祠堂何处寻？锦官城外柏森森。",
+    74: "出师未捷身先死，长使英雄泪满襟。",
+    75: "过春风十里，尽荠麦青青。",
+    76: "无以至今日；无以终余年。",
+    77: "登东皋以舒啸，临清流而赋诗。",
+    78: "策扶老以流憩。",
+    79: "舟遥遥以轻飏，风飘飘而吹衣。",
+    80: "木欣欣以向荣，泉涓涓而始流。",
+    81: "木欣欣以向荣，泉涓涓而始流。",
+    82: "泻水置平地，各自东西南北流。",
+    83: "花径不曾缘客扫，蓬门今始为君开。",
+    84: "落木千山天远大，澄江一道月分明。",
+    85: "落木千山天远大，澄江一道月分明。",
+    86: "小楼一夜听春雨，深巷明朝卖杏花。",
+    87: "小楼一夜听春雨，深巷明朝卖杏花。",
+    88: "其称文小而其指极大，举类迩而见义远。",
+    89: "好色而不淫；怨诽而不乱。",
+    90: "（然陈涉）瓮牖绳枢之子，氓隶之人。",
+    91: "举天下之豪杰，莫能与之争。",
+    92: "则遣从事以一少牢告庙，请其矢。",
+    93: "汉家烟尘在东北，汉将辞家破残贼。",
+    94: "少妇城南欲断肠，征人蓟北空回首。",
+    95: "十二门前融冷光，二十三丝动紫皇。",
+    96: "锦瑟无端五十弦，一弦一柱思华年。",
+    97: "沧海月明珠有泪，蓝田日暖玉生烟。",
+    98: "楼船夜雪瓜洲渡，铁马秋风大散关。",
+    99: "明明如月，何时可掇？",
+    100: "鼓瑟吹笙。",
+    101: "越陌度阡，枉用相存。",
+    102: "契阔谈讌，心念旧恩。",
+    103: "绕树三匝，何枝可依。",
+    104: "山不厌高，海不厌深。",
+    105: "少无适俗韵，性本爱丘山。",
+    106: "羁鸟恋旧林，池鱼思故渊。",
+    107: "开荒南野际，守拙归园田。",
+    108: "榆柳荫后檐，桃李罗堂前。",
+    109: "暧暧远人村，依依墟里烟。",
+    110: "户庭无尘杂，虚室有余闲。",
+    111: "熊咆龙吟殷岩泉，栗深林兮惊层巅。",
+    112: "云青青兮欲雨，水澹澹兮生烟。",
+    113: "青冥浩荡不见底，日月照耀金银台。",
+    114: "霓为衣兮风为马，虎鼓瑟兮鸾回车。",
+    115: "安能摧眉折腰事权贵，使我不得开心颜？",
+    116: "谢公宿处今尚在，渌水荡漾清猿啼/脚著谢公屐，身登青云梯。",
+    117: "风急天高猿啸哀，渚清沙白鸟飞回。",
+    118: "无边落木萧萧下，不尽长江滚滚来。",
+    119: "艰难苦恨繁霜鬓，潦倒新停浊酒杯。",
+    120: "轻拢慢捻抹复挑，初为《霓裳》后《六幺》。",
+    121: "嘈嘈切切错杂弹，大珠小珠落玉盘。",
+    122: "间关莺语花底滑，幽咽泉流冰下难。",
+    123: "银瓶乍破水浆迸，铁骑突出刀枪鸣。",
+    124: "东船西舫悄无言，唯见江心秋月白。",
+    125: "沉吟放拨插弦中，整顿衣裳起敛容。",
+    126: "自言本是京城女，家在虾蟆陵下住。",
+    127: "羽扇纶巾，谈笑间，樯橹灰飞烟灭。",
+    128: "谈笑间，樯橹灰飞烟灭。",
+    129: "人生如梦，一尊还酹江月。",
+    130: "舞榭歌台，风流总被，雨打风吹去。",
+    131: "斜阳草树，寻常巷陌。",
+    132: "封狼居胥，赢得仓皇北顾。",
+133: "佛狸祠下，一片神鸦社鼓。",
+134: "廉颇老矣，尚能饭否。",
+135: "寻寻觅觅，冷冷清清，凄凄惨惨戚戚。",
+136: "乍暖还寒时候，最难将息。",
+137: "梧桐更兼细雨，到黄昏、点点滴滴。",
+138: "君子生非异也，善假于物也。",
+139: "积水成渊，蛟龙生焉。",
+140: "积善成德，而神明自得。",
+141: "故不积跬步，无以至千里。",
+142: "锲而不舍，金石可镂。",
+143: "蟹六跪而二螯，非蛇鳝之穴无可寄托者，用心躁也。",
+144: "师者，所以传道受业解惑也。",
+145: "人非生而知之者，孰能无惑？",
+146: "吾师道也，夫庸知其年之先后生于吾乎？",
+147: "师道之不传也久矣，欲人之无惑也难矣。",
+148: "择师而教之；则耻师焉。",
+149: "彼童子之师，授之书而习其句读者。",
+150: "或师焉；惑之不解。",
+151: "小学而大遗，吾未见其明也。",
+152: "彼与彼年相若也，道相似也。",
+153: "今其智乃反不能及，其可怪也欤。",
+154: "是故弟子不必不如师，师不必贤于弟子。",
+155: "闻道有先后，术业有专攻。",
+156: "好古文，六艺经传皆通习之。",
+157: "壬戌之秋，七月既望。",
+158: "白露横江，水光接天。",
+159: "白露横江，水光接天。",
+160: "舳舻千里，旌旗蔽空。",
+161: "诵明月之诗，歌窈窕之章。",
+162: "纵一苇之所如，凌万顷之茫然。",
+163: "浩浩乎如冯虚御风；飘飘乎如遗世独立。",
+164: "舞幽壑之潜蛟，泣孤舟之嫠妇。",
+165: "况吾与子渔樵于江渚之上，侣鱼虾而友麋鹿。",
+166: "寄蜉蝣于天地，渺沧海之一粟。",
+167: "挟飞仙以遨游，抱明月而长终。",
+168: "哀吾生之须臾，羡长江之无穷。",
+169: "取之无禁，用之不竭。",
+170: "肴核既尽，杯盘狼籍。",
+171: "道皆砌石为磴，其级七千有余。",
+172: "穿泰山西北谷，越长城之限。",
+173: "中谷绕泰安城下，郦道元所谓环水也。",
+174: "今所经中岭及山巅，崖限当道者。",
+175: "道中迷雾冰滑，磴几不可登。",
+176: "苍山负雪，明烛天南。",
+177: "汶水、徂徕如画，而半山居雾若带然。",
+178: "望晚日照城郭，汶水、徂徕如画。",
+179: "戊申晦，五鼓。",
+180: "大风扬积雪击面。",
+181: "稍见云中白若樗蒱数十立者。",
+182: "极天云一线异色，须臾成五采。",
+183: "正赤如丹，下有红光动摇承之。",
+184: "极天云一线异色，须臾成五采。",
+185: "绛皓驳色，而皆若偻。",
+186: "石苍黑色，多平方，少圜。",
+187: "生石罅，皆平顶。",
+188: "余以乾隆三十九年十二月；与知府朱孝纯子颍由南麓登。",
+189: "彤管有炜，说怿女美。",
+190: "自牧归荑，洵美且异。",
+191: "以吾一日长乎尔，毋吾以也。",
+192: "加之以师旅，因之以饥馑。",
+193: "可使足民；以俟君子。",
+194: "非曰能之，愿学焉。",
+195: "端章甫，愿为小相焉。",
+196: "鼓瑟希，铿尔，舍瑟而作。",
+197: "春服既成；风乎舞雩。",
+198: "浴乎沂，风乎舞雩。",
+199: "为国以礼，其言不让。",
+200: "赤也为之小，孰能为之大。",
+  201: "欲流之远者，必浚其泉源。",
+  202: "思国之安者，必积其德义。",
+  203: "人君当神器之重，居域中之大。",
+  204: "斯亦伐根以求木茂，塞源而欲流长者也。",
+  205: "凡百元首，承天景命。",
+  206: "莫不殷忧而道著，功成而德衰。",
+  207: "有善始者实繁，能克终者盖寡。",
+  208: "必竭诚以待下；则纵情以傲物。",
+  209: "竭诚则胡越为一体，傲物则骨肉为行路。",
+  210: "虽董之以严刑，振之以威怒。",
+  211: "怨不在大，可畏惟人。",
+  212: "载舟覆舟；奔车朽索。",
+  213: "念高危则思谦冲而自牧，惧满溢则思江海下百川。",
+  214: "乐盘游则思三驱以为度，忧懈怠则思慎始而敬终。",
+  215: "虑壅蔽则思虚心以纳下，想谗邪则思正身以黜恶。",
+  216: "恩所加则思无因喜以谬赏，罚所及则思无因怒而滥刑。",
+  217: "简能而任之，择善而从之。",
+  218: "可以尽豫游之乐，可以养松、乔之寿。",
+  219: "鸣琴垂拱，不言而化。",
+  220: "何必劳神苦思，役聪明之耳目，亏无为之大道哉。",
+  221: "覆压三百余里，隔离天日。",
+  222: "骊山北构而西折，直走咸阳。",
+  223: "二川溶溶，流入宫墙。",
+  224: "廊腰缦回，檐牙高啄。",
+  225: "各抱地势，钩心斗角。",
+  226: "盘盘焉，囷囷焉，蜂房水涡。",
+  227: "复道行空，不霁何虹？",
+  228: "高低冥迷，不知西东。",
+  229: "歌台暖响，春光融融；舞殿冷袖，风雨凄凄。",
+  230: "妃嫔媵嫱，王子皇孙。",
+  231: "洎牧以谗诛，邯郸为郡，惜其用武而不终也。",
+  232: "且燕赵处秦革灭殆尽之际，可谓智力孤危。",
+  233: "向使三国各爱其地，齐人勿附于秦。",
+  234: "以赂秦之地封天下之谋臣，以事秦之心礼天下之奇才。",
+  235: "为国者无使为积威之所劫哉。",
+  236: "苟以天下之大，下而从六国破亡之故事，是又在六国下矣。",
+  237: "帝高阳之苗裔兮，朕皇考曰伯庸。",
+  238: "摄提贞于孟陬兮，惟庚寅吾以降。",
+  239: "皇览揆余初度兮，肇锡余以嘉名。",
+  240: "纷吾既有此内美兮，又重之以修能。",
+  241: "扈江离与辟芷兮 纫秋兰以为佩。",
+  242: "汩余若将不及兮，恐年岁之不吾与。",
+  243: "朝搴阰之木兰兮，夕揽洲之宿莽。",
+  244: "日月忽其不淹兮，春与秋其代序。",
+  245: "惟草木之零落兮， 恐美人之迟暮。",
+  246: "不抚壮而弃秽兮，何不改此度？",
+  247: "乘骐骥以驰骋兮，来吾道夫先路！",
+  248: "东南形胜，三吴都会，钱塘自古繁华。",
+  249: "烟柳画桥，风帘翠幕。",
+  250: "云树绕堤沙，怒涛卷霜雪。",
+  251: "天堑无涯。",
+  252: "市列珠玑，户盈罗绮。",
+  253: "臣以险衅，夙遭闵凶。",
+  254: "祖母刘愍臣孤弱，躬亲抚养。",
+  255: "终鲜兄弟，门衰祚薄。",
+  256: "外无期功强近之亲，内无应门五尺之僮。",
+  257: "茕茕孑立，形影相吊。",
+  258: "而刘夙婴疾病，常在床蓐。",
+  259: "逮奉圣朝，沐浴清化。",
+  260: "前太守臣逵察臣孝廉，后刺史臣荣举臣秀才。",
+  261: "猥以微贱，非臣陨首所能上报。",
+  262: "诏书切峻，责臣逋慢。",
+  263: "事不目见耳闻，而臆断其有无。",
+  264: "士大夫终不肯以小舟夜泊绝壁之下，故莫能知。",
+  265: "而陋者乃以斧斤考击而求之，自以为得其实。",
+  266: "盖叹郦元之简，而笑李渤之陋也。",
+  267: "酌酒以自宽，举杯断绝歌《路难》。",
+  268: "心非木石岂无感？吞声踯躅不敢言。",
+  269: "妪，先大母婢也。",
+  270: "乳二世，先妣抚之甚厚。",
+  271: "汝姊在吾怀，呱呱而泣。",
+  272: "何竟日默默在此，大类女郎也。",
+  273: "上计轩辕，下至于兹。",
+  274: "亦欲以究天人之际，通古今之变。",
+  275: "藏之名山，传之其人，通邑大都。",
+  276: "虽万被戮，岂有悔哉？",
+  277: "货恶其弃于地也，不必藏于己。",
+  278: "力恶其不出于身也，不必为己。",
+  279: "东风夜放花千树，更吹落，星如雨。",
+  280: "宝马雕车香满路。",
+  281: "凤箫声动，玉壶光转，一夜鱼龙舞。",
+  282: "国脉微如缕。",
+  283: "问长缨何时入手，缚将戎主？",
+  284: "未必人间无好汉，谁与宽些尺度？",
+  285: "岂有谷城公付授，也不干曾遇骊山母。",
+  286: "少时棋柝曾联句。",
+  287: "官船来往乱如麻，全仗你抬声价。",
+  288: "军听了军愁，民听了民怕。",
+  289: "为仁由己，而由人乎哉。",
+  290: "回虽不敏，请事斯语矣。",
+  291: "己所不欲，勿施于人。",
+  292: "迩之事父，远之事君。",
+  293: "君不见黄河之水天上来，奔流到海不复回。",
+  294: "君不见高堂明镜悲白发，朝如青丝暮成雪。",
+  295: "人生得意须尽欢，莫使金樽空对月。",
+  296: "天生我材必有用，千金散尽还复来。",
+  297: "钟鼓馔玉不足贵，但愿长醉不愿醒。",
+  298: "千里孤坟，无处话凄凉。",
+  299: "尘满面，鬓如霜。",
+  300: "纵使相逢应不识，尘满面，鬓如霜。",
+  301: "小轩窗，正梳妆。",
+  302: "江天一色无纤尘，皎皎空中孤月轮。",
+  303: "江畔何人初见月，江月何年初照人。",
+  304: "人生代代无穷已，江月年年望相似。",
+  305: "不知江月待何人，但见长江送流水。",
+  306: "白云一片去悠悠，青枫浦上不胜愁。",
+  307: "谁家今夜扁舟子，何处相思明月楼？",
+  308: "邪曲之害公也，方正之不容也。",
+  309: "故忧愁幽思。",
+  310: "人穷则反本。",
+  311: "故劳苦倦极，未尝不呼天也。",
+  312: "故劳苦倦极，未尝不呼天也。",
+  313: "疾痛惨怛，未尝不呼父母也。",
+  314: "信而见疑，忠而被谤。",
+  315: "《国风》好色而不淫，《小雅》怨诽而不乱。",
+  316: "上称帝喾，下道齐桓。",
+  317: "明道德之广崇高，治乱之条贯，靡不毕见。",
+  318: "享国之日浅，国家无事。",
+  319: "振长策而御宇内；执敲扑而鞭笞天下。",
+  320: "振长策而御宇内，吞二周而亡诸侯，履至尊而制六合。",
+  321: "执敲扑而鞭笞天下，威振四海。",
+  322: "俯首系颈，委命下吏。",
+  323: "乃使蒙恬北筑长城而守藩篱，却匈奴七百余里。",
+  324: "乃使蒙恬北筑长城而守藩篱，却匈奴七百余里。",
+  325: "于是废先王之道，焚百家之言。",
+  326: "聚之咸阳，销锋镝。",
+  327: "据亿丈之城，临不测之渊。",
+  328: "良将劲弩守要害之处，信臣精卒陈利兵而谁何。",
+  329: "汉家烟尘在东北，汉将辞家破残贼。",
+  330: "男儿本自重横行；天子非常赐颜色。",
+  331: "校尉羽书飞瀚海；胡骑凭陵杂风雨。",
+  332: "校尉羽书飞瀚海，单于猎火照狼山。",
+  333: "昆山玉碎凤凰叫，芙蓉泣露香兰笑。",
+  334: "十二门前融冷光，二十三丝动紫皇。",
+  335: "女娲炼石补天处，石破天惊逗秋雨。",
+  336: "梦入神山教神妪，老鱼跳波瘦蛟舞。",
+  337: "吴质不眠倚桂树，露脚斜飞湿寒兔。",
+  338: "与嬴而不助五国也；为国者无使为积威之所劫哉。",
+  339: "江山如画；羽扇纶巾。",
+  340: "能顺木之天，以致其性焉尔。",
+  341: "事不目见耳闻，而臆断其有无。",
+  342: "映阶碧草自春色，隔叶黄鹂空好音/过春风十里，尽荠麦青青/等。",
+  343: "开妆镜也；弃脂水也。",
+  344: "弊在赂秦；如弃草芥。",
+  345: "渺渺兮予怀，望美人兮天一方/惟草木之零落兮，恐美人之迟暮/等。",
+  346: "见长人者好烦其令；传其事以为官戒也。",
+  347: "（是故）弟子不必不如师，师不必贤于弟子。",
+  348: "君子喻于义，小人喻于利/君子坦荡荡，小人长戚戚（《论语·述而》）/等。",
+  349: "舍南舍北皆春水，但见群鸥日日来。",
+  350: "虽曰爱之，其实害之。",
+  351: "谁家今夜扁舟子/着我扁舟一叶/驾一叶之扁舟/等。",
+  352: "钉头磷磷，多于在庾之粟粒。",
+  353: "铁衣远戍辛勤久，玉箸应啼别离后。",
+  354: "江天一色无纤尘，皎皎空中孤月轮/春江潮水连海平，海上明月共潮生/等。",
+  355: "伏尸百万，流血漂橹。",
+  356: "君不见高堂明镜悲白发，朝如青丝暮成雪/晓镜但愁云鬓改，夜吟应觉月光寒（李商隐《无题》）/等。",
+  357: "旦视而暮抚，已去而复顾。",
+  358: "出师未捷身先死，长使英雄泪满襟/东风不与周郎便，铜雀春深锁二乔（杜牧《赤壁》）/等。",
+  359: "今以钟磬置水中，虽大风浪不能鸣也。",
+  360: "少妇城南欲断肠，征人蓟北空回首。",
+  361: "月明星稀，乌鹊南飞/乌鸟私情，愿乞终养/等。",
+  362: "至丹以荆卿为计，始速祸焉。",
+  363: "花径不曾缘客扫，蓬门今始为君开。",
+  364: "沧海月明珠有泪，蓝田日暖玉生烟/海客谈瀛洲，烟涛微茫信难求/等。",
+  365: "草创未就；就极刑而无愠色。"
+        };
+
+        // 合并题目和答案数据
+        const questions = questionBanks.map(item => ({
+            id: item.id,
+            question: item.question,
+            answer: answerBanks[item.id] || ''
+        }));
+
+        // DOM元素
+        const mainPage = document.getElementById('mainPage');
+        const wrongPage = document.getElementById('wrongPage');
+        const questionText = document.getElementById('questionText');
+        const answerText = document.getElementById('answerText');
+        const answerContainer = document.getElementById('answerContainer');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultIcon = document.getElementById('resultIcon');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultBox = document.getElementById('resultBox');
+        const resultText = document.getElementById('resultText');
+        const randomBtn = document.getElementById('randomBtn');
+        const submitAnswerBtn = document.getElementById('submitAnswerBtn');
+        const submitAnswerContainer = document.getElementById('submitAnswerContainer');
+        const viewWrongBtn = document.getElementById('viewWrongBtn');
+        const mainButtons = document.getElementById('mainButtons');
+        const backToMainBtn = document.getElementById('backToMainBtn');
+        const randomQuizButtons = document.getElementById('randomQuizButtons');
+        const randomSubmitBtn = document.getElementById('randomSubmitBtn');
+        const randomNextBtn = document.getElementById('randomNextBtn');
+        const backFromWrongBtn = document.getElementById('backFromWrongBtn');
+        
+        // 导航按钮（列表学习用）
+        const navButtons = document.getElementById('navButtons');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const wrongList = document.getElementById('wrongList');
+        const wrongCountText = document.getElementById('wrongCountText');
+        
+        // 列表学习相关DOM元素
+        const listModeBtn = document.getElementById('listModeBtn');
+        const listSelectPage = document.getElementById('listSelectPage');
+        const listQuizPage = document.getElementById('listQuizPage');
+        const listGrid = document.getElementById('listGrid');
+        const listTitle = document.getElementById('listTitle');
+        const listQuestions = document.getElementById('listQuestions');
+        const backFromListBtn = document.getElementById('backFromListBtn');
+        const backToListsBtn = document.getElementById('backToListsBtn');
+
+        // 当前题目索引和模式
+        let currentQuestionIndex = 0;
+        let currentListIndex = 0;
+        const QUESTIONS_PER_LIST = 5;
+        let currentMode = '';
+        let wrongQuestions = [];
+        let orderModeStarted = false;
+        let currentAnswerInputs = [];
+        let isAnswerChecked = false;
+        let isAnswerCorrect = false;
+
+        // IndexedDB 配置
+        const DB_NAME = 'ChineseRecitationDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'wrongQuestions';
+        let db = null;
+        let dbReady = false;
+
+        // 初始化 IndexedDB（同步开始，不阻塞）
+        function initDB() {
+            if (!window.indexedDB) {
+                console.warn('浏览器不支持 IndexedDB');
+                return Promise.resolve(null);
+            }
+            
+            return new Promise((resolve) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                
+                request.onerror = () => {
+                    console.warn('IndexedDB 打开失败');
+                    resolve(null);
+                };
+                
+                request.onsuccess = () => {
+                    db = request.result;
+                    dbReady = true;
+                    resolve(db);
+                };
+                
+                request.onupgradeneeded = (event) => {
+                    const database = event.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        const store = database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        store.createIndex('timestamp', 'timestamp', { unique: false });
+                    }
+                };
+            });
+        }
+        
+        // 从 IndexedDB 加载错题
+        function loadWrongQuestionsFromDB() {
+            if (!dbReady || !db) {
+                wrongQuestions = [];
+                updateWrongList();
+                return Promise.resolve([]);
+            }
+            
+            return new Promise((resolve) => {
+                try {
+                    const transaction = db.transaction([STORE_NAME], 'readonly');
+                    const store = transaction.objectStore(STORE_NAME);
+                    const request = store.getAll();
+                    
+                    request.onsuccess = () => {
+                        wrongQuestions = request.result || [];
+                        wrongQuestions.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                        updateWrongList();
+                        resolve(wrongQuestions);
+                    };
+                    
+                    request.onerror = () => {
+                        wrongQuestions = [];
+                        updateWrongList();
+                        resolve([]);
+                    };
+                } catch (err) {
+                    wrongQuestions = [];
+                    updateWrongList();
+                    resolve([]);
+                }
+            });
+        }
+        
+        // 添加错题到 IndexedDB（带做错次数统计）
+        function addWrongToDB(question) {
+            if (!dbReady || !db) return Promise.resolve();
+            
+            const existingIndex = wrongQuestions.findIndex(q => q.id === question.id);
+            
+            // 如果已存在，增加做错次数
+            if (existingIndex !== -1) {
+                const existingQuestion = wrongQuestions[existingIndex];
+                existingQuestion.count = (existingQuestion.count || 1) + 1;
+                existingQuestion.timestamp = new Date().getTime();
+                
+                return new Promise((resolve) => {
+                    try {
+                        const transaction = db.transaction([STORE_NAME], 'readwrite');
+                        const store = transaction.objectStore(STORE_NAME);
+                        const request = store.put(existingQuestion);
+                        
+                        request.onsuccess = () => {
+                            updateWrongList();
+                            resolve();
+                        };
+                        
+                        request.onerror = () => resolve();
+                    } catch (e) {
+                        resolve();
+                    }
+                });
+            }
+            
+            // 如果不存在，添加新错题
+            const questionWithTime = {
+                ...question,
+                timestamp: new Date().getTime(),
+                count: 1
+            };
+            
+            return new Promise((resolve) => {
+                try {
+                    const transaction = db.transaction([STORE_NAME], 'readwrite');
+                    const store = transaction.objectStore(STORE_NAME);
+                    const request = store.add(questionWithTime);
+                    
+                    request.onsuccess = () => {
+                        wrongQuestions.push(questionWithTime);
+                        updateWrongList();
+                        resolve();
+                    };
+                    
+                    request.onerror = () => resolve();
+                } catch (err) {
+                    resolve();
+                }
+            });
+        }
+        
+        // 从 IndexedDB 删除错题
+        function removeWrongFromDB(id) {
+            wrongQuestions = wrongQuestions.filter(q => q.id !== id);
+            updateWrongList();
+            
+            if (!dbReady || !db) return Promise.resolve();
+            
+            return new Promise((resolve) => {
+                try {
+                    const transaction = db.transaction([STORE_NAME], 'readwrite');
+                    const store = transaction.objectStore(STORE_NAME);
+                    const request = store.delete(id);
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => resolve();
+                } catch (err) {
+                    resolve();
+                }
+            });
+        }
+
+        // 初始化页面
+        function initPage() {
+            questionText.textContent = "欢迎使用高考语文默写抽检系统，请点击下方按钮开始答题。";
+            answerContainer.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            answerText.textContent = "";
+            answerText.classList.remove('active');
+            // 显示主界面按钮
+            mainButtons.classList.remove('hidden');
+            // 隐藏随机抽测相关按钮
+            randomQuizButtons.classList.add('hidden');
+            backToMainBtn.classList.add('hidden');
+            navButtons.classList.add('hidden');
+            // 隐藏通用提交按钮
+            const submitContainer = document.getElementById('submitAnswerContainer');
+            if (submitContainer) submitContainer.classList.add('hidden');
+            orderModeStarted = false;
+            isAnswerChecked = false;
+            isAnswerCorrect = false;
+            currentAnswerInputs = [];
+            
+            // 异步加载错题本，不阻塞页面
+            loadWrongQuestionsFromDB().catch(() => {
+                wrongQuestions = [];
+                updateWrongList();
+            });
+        }
+
+        // 将题目中的下划线替换为输入框
+        function replaceUnderscoresWithInputs(question) {
+            const processedQuestion = question.replace(/（.*?）/, '');
+            const parts = processedQuestion.split(/(_+)/g);
+            let inputIndex = 0;
+            
+            return parts.map((part, index) => {
+                if (part.match(/^_+$/)) {
+                    const inputId = `answer-input-${inputIndex++}`;
+                    return `<input type="text" id="${inputId}" class="answer-input" autocomplete="off">`;
+                }
+                return part;
+            }).join('');
+        }
+
+        // 解析标准答案为数组
+        function parseAnswer(answer) {
+            let parts = answer.split(/[；;]/).map(s => s.trim());
+            if (parts.length > 1) {
+                return parts.map(p => p.replace(/[，。,.]/g, '').trim());
+            }
+            parts = answer.split(/[，,]/).map(s => s.trim());
+            if (parts.length > 1) {
+                return parts.map(p => p.replace(/[。;.]/g, '').trim());
+            }
+            return [answer.replace(/[。，；,.;]/g, '').trim()];
+        }
+
+        // 判断答案是否匹配（严格要求，一字不差）
+        function isAnswerMatch(userAns, standard) {
+            if (!userAns || !standard) return false;
+            
+            // 只去除标点和空白，其他必须完全一致
+            const normalize = (str) => {
+                return str.replace(/[，。、；！？：""''（）【】\s]/g, '').trim();
+            };
+            
+            const user = normalize(userAns);
+            const std = normalize(standard);
+            
+            // 必须完全一致
+            return user === std;
+        }
+
+        // 显示指定题目
+        function showQuestion(index) {
+            if (index >= 0 && index < questions.length) {
+                const question = questions[index];
+                questionText.innerHTML = replaceUnderscoresWithInputs(question.question);
+                currentAnswerInputs = Array.from(questionText.querySelectorAll('.answer-input'));
+                
+                currentAnswerInputs.forEach((input, idx) => {
+                    input.addEventListener('keypress', function(e) {
+                        if (e.key === 'Enter') {
+                            if (idx < currentAnswerInputs.length - 1) {
+                                currentAnswerInputs[idx + 1].focus();
+                            } else {
+                                submitAnswer();
+                            }
+                        }
+                    });
+                });
+                
+                if (currentAnswerInputs.length > 0) {
+                    setTimeout(() => currentAnswerInputs[0].focus(), 100);
+                }
+                
+                answerText.textContent = question.answer;
+                answerContainer.classList.add('hidden');
+                resultContainer.classList.add('hidden');
+                answerText.classList.remove('active');
+                // 根据当前模式启用对应的提交按钮
+                if (currentMode === 'random') {
+                    randomSubmitBtn.disabled = false;
+                } else {
+                    submitAnswerBtn.disabled = false;
+                }
+                isAnswerChecked = false;
+                isAnswerCorrect = false;
+                currentQuestionIndex = index;
+                
+                document.title = `高考语文默写抽检系统 - 题目${index + 1}`;
+                
+                questionText.parentElement.classList.add('animate-pulse');
+                setTimeout(() => {
+                    questionText.parentElement.classList.remove('animate-pulse');
+                }, 800);
+                
+                adjustQuestionFontSize();
+            }
+        }
+
+        // 适配题干字体大小
+        function adjustQuestionFontSize() {
+            const textLength = questionText.textContent.length;
+            const containerWidth = questionText.parentElement.offsetWidth;
+            let baseFontSize = window.innerWidth < 768 ? 16 : 20;
+            
+            if (textLength > 80) {
+                baseFontSize = Math.max(baseFontSize * 0.9, 14);
+            }
+            
+            if (containerWidth < 400) {
+                baseFontSize = Math.max(baseFontSize * 0.9, 14);
+            }
+            
+            questionText.style.fontSize = `${baseFontSize}px`;
+            // 正确答案手机版使用更大字体，保持与列表学习一致
+            const answerFontSize = window.innerWidth < 768 ? 18 : 20;
+            answerText.style.fontSize = `${answerFontSize}px`;
+        }
+
+        window.addEventListener('resize', adjustQuestionFontSize);
+
+        // 随机抽测
+        function randomQuiz() {
+            currentMode = 'random';
+            const randomIndex = Math.floor(Math.random() * questions.length);
+            showQuestion(randomIndex);
+            // 隐藏主界面按钮
+            mainButtons.classList.add('hidden');
+            navButtons.classList.add('hidden');
+            // 显示随机抽测答题按钮和返回按钮
+            randomQuizButtons.classList.remove('hidden');
+            backToMainBtn.classList.remove('hidden');
+            // 重置提交按钮状态
+            randomSubmitBtn.disabled = false;
+            randomSubmitBtn.innerHTML = '<i class="fa-solid fa-check mr-2"></i>提交答案';
+        }
+
+        // 提交答案并判断对错
+        function submitAnswer() {
+            if (currentAnswerInputs.length === 0) return;
+            
+            const currentQuestion = questions[currentQuestionIndex];
+            const userAnswers = currentAnswerInputs.map(input => input.value.trim());
+            const standardAnswers = parseAnswer(currentQuestion.answer);
+            
+            resultContainer.classList.remove('hidden');
+            
+            let correctCount = 0;
+            userAnswers.forEach((userAns, idx) => {
+                if (idx < standardAnswers.length) {
+                    const standard = standardAnswers[idx];
+                    const isMatch = isAnswerMatch(userAns, standard);
+                    
+                    if (isMatch) {
+                        correctCount++;
+                        currentAnswerInputs[idx].classList.add('correct');
+                        currentAnswerInputs[idx].classList.remove('wrong');
+                    } else {
+                        currentAnswerInputs[idx].classList.add('wrong');
+                        currentAnswerInputs[idx].classList.remove('correct');
+                    }
+                }
+            });
+            
+            isAnswerCorrect = correctCount === standardAnswers.length;
+            isAnswerChecked = true;
+            
+            if (isAnswerCorrect) {
+                resultIcon.className = 'w-7 h-7 md:w-8 md:h-8 rounded-full bg-green-500 text-white flex items-center justify-center mr-2 flex-shrink-0';
+                resultIcon.innerHTML = '<i class="fa-solid fa-check"></i>';
+                resultTitle.textContent = '回答正确！';
+                resultTitle.className = 'text-green-600 font-serif text-base md:text-lg font-bold';
+                resultBox.className = 'bg-green-50 rounded-lg p-5 md:p-6 border border-green-200';
+                resultText.textContent = '太棒了！答案完全正确，继续保持！';
+                resultText.className = 'text-green-700 font-serif font-bold text-sm md:text-base leading-relaxed';
+                wrongBtn.disabled = true;
+                showNotification('回答正确！', 'success');
+            } else {
+                resultIcon.className = 'w-7 h-7 md:w-8 md:h-8 rounded-full bg-red-500 text-white flex items-center justify-center mr-2 flex-shrink-0';
+                resultIcon.innerHTML = '<i class="fa-solid fa-times"></i>';
+                resultTitle.textContent = '回答错误';
+                resultTitle.className = 'text-red-600 font-serif text-base md:text-lg font-bold';
+                resultBox.className = 'bg-red-50 rounded-lg p-5 md:p-6 border border-red-200';
+                resultText.textContent = '答错啦！但没关系，再接再厉！';
+                resultText.className = 'text-red-700 font-serif font-bold text-sm md:text-base leading-relaxed';
+                // 自动加入错题本
+                autoAddToWrong();
+                showNotification('回答错误，已自动加入错题本', 'info');
+            }
+            
+            answerContainer.classList.remove('hidden');
+            void answerText.offsetWidth;
+            answerText.classList.add('active');
+            
+            currentAnswerInputs.forEach(input => {
+                input.disabled = true;
+            });
+            // 根据当前模式禁用对应的提交按钮
+            if (currentMode === 'random') {
+                randomSubmitBtn.disabled = true;
+                randomSubmitBtn.innerHTML = '<i class="fa-solid fa-check-double mr-2"></i>已提交';
+            } else {
+                submitAnswerBtn.disabled = true;
+            }
+            
+            // 滚动到结果区域（随机模式下按钮在结果上方，所以滚动到答案区域）
+            if (currentMode === 'random') {
+                answerContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        // 自动添加错题（答错时自动调用）
+        async function autoAddToWrong() {
+            const currentQuestion = questions[currentQuestionIndex];
+            await addWrongToDB(currentQuestion);
+        }
+
+        // 上一题
+        function prevQuestion() {
+            if (currentMode === 'order') {
+                currentQuestionIndex = (currentQuestionIndex - 1 + questions.length) % questions.length;
+                showQuestion(currentQuestionIndex);
+            } else {
+                // 随机模式也使用顺序的上一题
+                currentQuestionIndex = (currentQuestionIndex - 1 + questions.length) % questions.length;
+                showQuestion(currentQuestionIndex);
+            }
+            questionText.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 下一题
+        function nextQuestion() {
+            if (currentMode === 'order') {
+                currentQuestionIndex = (currentQuestionIndex + 1) % questions.length;
+                showQuestion(currentQuestionIndex);
+            } else {
+                randomQuiz();
+            }
+            questionText.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 显示通知
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-green-100/90 backdrop-blur-md border border-green-200' : 'bg-neutral-100/90 backdrop-blur-md border border-neutral-200';
+            const icon = type === 'success' ? 'fa-check-circle text-gray-600' : 'fa-info-circle text-gray-600';
+            
+            notification.className = `fixed top-4 right-4 ${bgColor} text-gray-700 py-3 px-6 rounded-lg shadow-lg z-50 transform transition-all duration-500 translate-y-0 opacity-100 flex items-center`;
+            notification.innerHTML = `<i class="fa-solid ${icon} mr-3"></i>${message}`;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.classList.add('translate-y-[-20px]', 'opacity-0');
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 500);
+            }, 2500);
+        }
+
+        // 更新错题集列表
+        function updateWrongList() {
+            wrongList.innerHTML = '';
+            
+            if (wrongQuestions.length > 0) {
+                wrongCountText.textContent = `共 ${wrongQuestions.length} 道错题待复习`;
+            } else {
+                wrongCountText.textContent = '';
+            }
+            
+            if (wrongQuestions.length === 0) {
+                wrongList.innerHTML = `
+                    <div class="flex items-center justify-center h-40 text-neutral-500">
+                        <i class="fa-solid fa-face-smile text-4xl mr-4"></i>
+                        <p class="text-lg">暂无错题记录，继续保持！</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            wrongQuestions.sort((a, b) => b.timestamp - a.timestamp);
+            
+            wrongQuestions.forEach((question, index) => {
+                const wrongItem = document.createElement('div');
+                wrongItem.className = 'bg-neutral-50 rounded-xl p-4 md:p-5 border border-neutral-200 transition-all duration-300 hover:shadow-md';
+                
+                const wrongCount = question.count || 1;
+                const processedQuestion = question.question.replace(/（.*?）/, '');
+                
+                wrongItem.innerHTML = `
+                    <div class="flex justify-between items-start mb-3 md:mb-4">
+                        <div class="flex items-center">
+                            <div class="w-7 h-7 md:w-8 md:h-8 rounded-full bg-accent text-white flex items-center justify-center mr-3 flex-shrink-0">
+                                ${index + 1}
+                            </div>
+                        </div>
+                        <button class="text-red-500 hover:text-red-700 transition-colors duration-300 p-2" data-action="remove" data-id="${question.id}">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="bg-neutral-100 rounded-lg p-4 md:p-5 border border-neutral-200 mb-2 md:mb-3">
+                        <p class="text-dark font-serif text-sm md:text-base md:text-lg leading-relaxed text-flow">
+                            ${processedQuestion}
+                        </p>
+                    </div>
+                    <div class="mb-3 md:mb-4 flex justify-end">
+                        <span class="text-base text-primary font-bold">「 失误 ×${wrongCount} 」</span>
+                    </div>
+                    <div class="overflow-hidden">
+                        <div class="bg-white rounded-lg p-4 md:p-5 border border-primary/20 opacity-0 h-0 transition-all duration-500" data-answer-id="${question.id}">
+                            <p class="text-primary font-serif font-bold text-lg md:text-lg leading-relaxed">${question.answer}</p>
+                        </div>
+                    </div>
+                    <div class="mt-2 md:mt-3 flex justify-end">
+                        <button class="text-accent hover:text-primary transition-colors duration-300 flex items-center text-sm md:text-base" data-action="show" data-id="${question.id}">
+                            <i class="fa-solid fa-eye mr-1"></i> 显示答案
+                        </button>
+                    </div>
+                `;
+                
+                wrongList.appendChild(wrongItem);
+            });
+            
+            document.querySelectorAll('[data-action="show"]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    const answerEl = document.querySelector(`[data-answer-id="${id}"]`);
+                    
+                    if (answerEl.classList.contains('opacity-0')) {
+                        answerEl.classList.remove('opacity-0', 'h-0');
+                        answerEl.classList.add('opacity-100', 'h-auto');
+                        this.innerHTML = '<i class="fa-solid fa-eye-slash mr-1"></i> 隐藏答案';
+                        this.setAttribute('data-action', 'hide');
+                    } else {
+                        answerEl.classList.add('opacity-0', 'h-0');
+                        answerEl.classList.remove('opacity-100', 'h-auto');
+                        this.innerHTML = '<i class="fa-solid fa-eye mr-1"></i> 显示答案';
+                        this.setAttribute('data-action', 'show');
+                    }
+                });
+            });
+            
+            document.querySelectorAll('[data-action="remove"]').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    removeWrongFromDB(id).then(() => {
+                        showNotification('已从错题集移除', 'info');
+                    });
+                });
+            });
+        }
+
+        // ==================== 列表学习功能 ====================
+        
+        // 计算总列表数
+        function getTotalLists() {
+            return Math.ceil(questions.length / QUESTIONS_PER_LIST);
+        }
+        
+        // 显示列表选择界面
+        function showListSelectPage() {
+            renderListGrid();
+            mainPage.classList.add('hidden');
+            listSelectPage.classList.remove('hidden');
+        }
+        
+        // 返回主页（从列表选择）
+        function backToMainFromList() {
+            listSelectPage.classList.add('hidden');
+            mainPage.classList.remove('hidden');
+        }
+        
+        // 渲染列表网格
+        function renderListGrid() {
+            listGrid.innerHTML = '';
+            const totalLists = getTotalLists();
+            
+            for (let i = 0; i < totalLists; i++) {
+                const listBtn = document.createElement('button');
+                const startNum = i * QUESTIONS_PER_LIST + 1;
+                const endNum = Math.min((i + 1) * QUESTIONS_PER_LIST, questions.length);
+                
+                listBtn.className = 'bg-white hover:bg-primary/5 border-2 border-primary/20 hover:border-primary rounded-xl p-2 md:p-4 transition-all duration-300 flex flex-col items-center justify-center min-h-[70px] md:min-h-[80px]';
+                listBtn.innerHTML = `
+                    <span class="text-primary font-bold text-base md:text-xl whitespace-nowrap">List ${i + 1}</span>
+                    <span class="text-neutral-500 text-xs mt-1 whitespace-nowrap">${startNum}-${endNum}</span>
+                `;
+                
+                listBtn.addEventListener('click', () => enterListQuiz(i));
+                listGrid.appendChild(listBtn);
+            }
+        }
+        
+        // 进入列表答题
+        function enterListQuiz(listIndex) {
+            currentListIndex = listIndex;
+            currentMode = 'list';
+            renderListQuestions();
+            
+            listSelectPage.classList.add('hidden');
+            listQuizPage.classList.remove('hidden');
+            // 滚动到页面顶部
+            window.scrollTo(0, 0);
+            if (listQuestions) listQuestions.scrollTop = 0;
+        }
+        
+        // 返回列表选择
+        function backToListSelect() {
+            listQuizPage.classList.add('hidden');
+            listSelectPage.classList.remove('hidden');
+            // 重置滚动位置
+            window.scrollTo(0, 0);
+        }
+        
+        // 渲染列表中的题目
+        function renderListQuestions() {
+            const startIndex = currentListIndex * QUESTIONS_PER_LIST;
+            const endIndex = Math.min(startIndex + QUESTIONS_PER_LIST, questions.length);
+            
+            listTitle.textContent = `List ${currentListIndex + 1}`;
+            listQuestions.innerHTML = '';
+            
+            for (let i = startIndex; i < endIndex; i++) {
+                const question = questions[i];
+                const questionNum = i - startIndex + 1;
+                
+                const questionItem = document.createElement('div');
+                questionItem.className = 'bg-white rounded-xl p-3 md:p-5 border border-neutral-200 dialog-shadow';
+                questionItem.innerHTML = `
+                    <div class="flex items-start mb-2">
+                        <div class="w-6 h-6 md:w-10 md:h-10 rounded-full bg-primary text-white flex items-center justify-center mr-2 flex-shrink-0 text-sm md:text-base font-bold">
+                            ${questionNum}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-dark font-serif text-base md:text-lg leading-relaxed">
+                                ${replaceUnderscoresWithInputs(question.question)}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="ml-8 md:ml-13">
+                        <button class="check-answer-btn btn-gradient-secondary py-2 px-4 text-sm mb-2" data-index="${i}">
+                            <i class="fa-solid fa-check mr-1"></i>提交答案
+                        </button>
+                        
+                        <!-- 答题结果区域 -->
+                        <div class="result-area hidden mb-2">
+                            <div class="flex items-center mb-1">
+                                <div class="result-icon w-6 h-6 md:w-8 md:h-8 rounded-full flex items-center justify-center mr-2 flex-shrink-0">
+                                    <i class="fa-solid"></i>
+                                </div>
+                                <span class="result-title font-serif text-base md:text-lg font-bold"></span>
+                            </div>
+                            <div class="result-box rounded-lg py-2 px-3 md:p-4 border w-full">
+                                <p class="result-text font-serif font-bold text-sm md:text-base leading-relaxed"></p>
+                            </div>
+                        </div>
+                        
+                        <!-- 正确答案区域 -->
+                        <div class="answer-area hidden">
+                            <div class="flex items-center mb-1">
+                                <div class="w-6 h-6 md:w-8 md:h-8 rounded-full bg-primary text-white flex items-center justify-center mr-2 flex-shrink-0">
+                                    <i class="fa-solid fa-lightbulb text-sm"></i>
+                                </div>
+                                <span class="text-dark font-serif text-base md:text-lg font-bold">正确答案</span>
+                            </div>
+                            <div class="bg-primary/5 rounded-lg py-2 px-3 md:p-4 border border-primary/20 w-full">
+                                <p class="text-primary font-serif font-bold text-base md:text-lg leading-relaxed">${question.answer}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                listQuestions.appendChild(questionItem);
+            }
+            
+            // 绑定提交答案按钮事件
+            document.querySelectorAll('.check-answer-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const questionIndex = parseInt(this.getAttribute('data-index'));
+                    checkListAnswer(questionIndex, this);
+                });
+            });
+        }
+        
+        // 检查列表中的答案
+        function checkListAnswer(questionIndex, btnElement) {
+            const questionItem = btnElement.closest('.bg-white');
+            const inputs = questionItem.querySelectorAll('.answer-input');
+            const resultArea = questionItem.querySelector('.result-area');
+            const resultIcon = questionItem.querySelector('.result-icon');
+            const resultTitle = questionItem.querySelector('.result-title');
+            const resultBox = questionItem.querySelector('.result-box');
+            const resultText = questionItem.querySelector('.result-text');
+            const answerArea = questionItem.querySelector('.answer-area');
+            const question = questions[questionIndex];
+            
+            const userAnswers = Array.from(inputs).map(input => input.value.trim());
+            const standardAnswers = parseAnswer(question.answer);
+            
+            // 判断对错
+            let correctCount = 0;
+            userAnswers.forEach((userAns, idx) => {
+                if (idx < standardAnswers.length) {
+                    const isMatch = isAnswerMatch(userAns, standardAnswers[idx]);
+                    if (isMatch) {
+                        correctCount++;
+                        inputs[idx].classList.add('correct');
+                        inputs[idx].classList.remove('wrong');
+                    } else {
+                        inputs[idx].classList.add('wrong');
+                        inputs[idx].classList.remove('correct');
+                    }
+                }
+                inputs[idx].disabled = true;
+            });
+            
+            const isCorrect = correctCount === standardAnswers.length;
+            
+            // 显示结果
+            resultArea.classList.remove('hidden');
+            answerArea.classList.remove('hidden');
+            
+            if (isCorrect) {
+                // 回答正确
+                resultIcon.className = 'result-icon w-6 h-6 md:w-8 md:h-8 rounded-full bg-green-500 text-white flex items-center justify-center mr-2 flex-shrink-0';
+                resultIcon.innerHTML = '<i class="fa-solid fa-check"></i>';
+                resultTitle.textContent = '回答正确！';
+                resultTitle.className = 'result-title text-green-600 font-serif text-base md:text-lg font-bold';
+                resultBox.className = 'result-box bg-green-50 rounded-lg p-3 md:p-4 border border-green-200';
+                resultText.textContent = '太棒了！答案完全正确，继续保持！';
+                resultText.className = 'result-text text-green-700 font-serif font-bold text-sm md:text-base leading-relaxed';
+                showNotification('回答正确！', 'success');
+            } else {
+                // 回答错误
+                resultIcon.className = 'result-icon w-6 h-6 md:w-8 md:h-8 rounded-full bg-red-500 text-white flex items-center justify-center mr-2 flex-shrink-0';
+                resultIcon.innerHTML = '<i class="fa-solid fa-times"></i>';
+                resultTitle.textContent = '回答错误';
+                resultTitle.className = 'result-title text-red-600 font-serif text-base md:text-lg font-bold';
+                resultBox.className = 'result-box bg-red-50 rounded-lg p-3 md:p-4 border border-red-200';
+                resultText.textContent = '答错啦！但没关系，再接再厉！';
+                resultText.className = 'result-text text-red-700 font-serif font-bold text-sm md:text-base leading-relaxed';
+                // 自动加入错题本
+                addWrongToDB(question);
+                showNotification('回答错误，已自动加入错题本', 'info');
+            }
+            
+            // 禁用提交按钮
+            btnElement.disabled = true;
+            btnElement.innerHTML = '<i class="fa-solid fa-check-double mr-1"></i>已提交';
+            
+            // 滚动到结果
+            resultArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 显示错题集
+        function showWrongPage() {
+            mainPage.classList.add('hidden');
+            wrongPage.classList.remove('hidden');
+        }
+
+        // 返回主页
+        function backToMain() {
+            wrongPage.classList.add('hidden');
+            mainPage.classList.remove('hidden');
+        }
+
+        // 返回主菜单
+        function backToMenu() {
+            initPage();
+            currentMode = '';
+            document.title = '高考语文默写抽检系统';
+        }
+
+        // 事件监听
+        randomBtn.addEventListener('click', randomQuiz);
+        submitAnswerBtn.addEventListener('click', submitAnswer);
+        viewWrongBtn.addEventListener('click', showWrongPage);
+        
+        // 返回主页按钮（红色主按钮样式）
+        backToMainBtn.addEventListener('click', function() {
+            initPage();
+            currentMode = '';
+            document.title = '高考语文默写抽检系统';
+        });
+        backFromWrongBtn.addEventListener('click', backToMain);
+        
+        // 清空全部错题
+        document.getElementById('clearAllWrongBtn').addEventListener('click', function() {
+            if (wrongQuestions.length === 0) {
+                showNotification('暂无错题可清空', 'info');
+                return;
+            }
+            
+            if (confirm('确定要清空所有错题吗？此操作不可恢复！')) {
+                clearAllWrongQuestions();
+            }
+        });
+        
+        // 清空所有错题
+        function clearAllWrongQuestions() {
+            if (!dbReady || !db) return;
+            
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            const request = store.clear();
+            
+            request.onsuccess = () => {
+                wrongQuestions = [];
+                updateWrongList();
+                showNotification('已清空所有错题', 'success');
+            };
+            
+            request.onerror = () => {
+                showNotification('清空失败，请重试', 'info');
+            };
+        }
+        
+        // 随机抽测提交答案
+        randomSubmitBtn.addEventListener('click', function() {
+            if (currentMode === 'random') {
+                submitAnswer();
+            }
+        });
+        
+        // 随机抽测下一题
+        randomNextBtn.addEventListener('click', function() {
+            if (currentMode === 'random') {
+                // 清空当前答案状态
+                resultContainer.classList.add('hidden');
+                answerContainer.classList.add('hidden');
+                // 重置提交按钮状态
+                randomSubmitBtn.disabled = false;
+                randomSubmitBtn.innerHTML = '<i class="fa-solid fa-check mr-2"></i>提交答案';
+                // 生成新题目
+                const randomIndex = Math.floor(Math.random() * questions.length);
+                showQuestion(randomIndex);
+            }
+        });
+        
+        // 列表学习相关事件监听
+        listModeBtn.addEventListener('click', showListSelectPage);
+        backFromListBtn.addEventListener('click', backToMainFromList);
+        backToListsBtn.addEventListener('click', backToListSelect);
+
+        // 键盘导航控制
+        document.addEventListener('keydown', function(e) {
+            if (currentMode === '') return;
+            
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                if (currentMode === 'order') {
+                    currentQuestionIndex = (currentQuestionIndex + 1) % questions.length;
+                    showQuestion(currentQuestionIndex);
+                } else if (currentMode === 'random') {
+                    randomQuiz();
+                }
+            } else if (e.key === 'ArrowLeft') {
+                if (currentMode === 'order') {
+                    currentQuestionIndex = (currentQuestionIndex - 1 + questions.length) % questions.length;
+                    showQuestion(currentQuestionIndex);
+                }
+            } else if (e.key === 'Enter') {
+                // 根据当前模式检查对应的提交按钮状态
+                const isSubmitDisabled = currentMode === 'random' ? randomSubmitBtn.disabled : submitAnswerBtn.disabled;
+                if (!isAnswerChecked && !isSubmitDisabled) {
+                    submitAnswer();
+                }
+            } else if (e.key === 'Escape') {
+                backToMenu();
+            }
+        });
+
+        // 初始化 IndexedDB（不阻塞）
+        initDB().then(() => {
+            loadWrongQuestionsFromDB();
+        });
+        
+        // 初始化页面
+        initPage();
+    </script>
+</body>
+</html>
